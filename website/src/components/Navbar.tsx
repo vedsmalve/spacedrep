@@ -150,7 +150,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }}
                   className="min-h-10 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-300"
                 >
-                  Privacy (Draft)
+                  Privacy Policy
                 </button>
                 <button
                   type="button"
@@ -160,7 +160,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }}
                   className="min-h-10 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-300"
                 >
-                  Terms (Draft)
+                  Terms of Use
                 </button>
               </div>
             </div>

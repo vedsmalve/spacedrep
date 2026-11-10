@@ -1,6 +1,6 @@
 import React from 'react';
-import { ArrowLeft, AlertTriangle, Mail } from 'lucide-react';
-import { LegalSectionItem, PRIVACY_POLICY_DRAFT, TERMS_OF_USE_DRAFT } from '../data/legal';
+import { ArrowLeft, Mail } from 'lucide-react';
+import { LegalSectionItem, PRIVACY_POLICY_SECTIONS, TERMS_OF_USE_SECTIONS } from '../data/legal';
 import { ActiveRoute } from './Navbar';
 
 interface LegalDocumentViewProps {
@@ -70,14 +70,14 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
               onClick={() => onSwitchRoute('privacy')}
               className="min-h-10 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              Read Draft Privacy Policy
+              Read Privacy Policy
             </button>
             <button
               type="button"
               onClick={() => onSwitchRoute('terms')}
               className="min-h-10 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              Read Draft Terms of Use
+              Read Terms of Use
             </button>
           </div>
         </div>
@@ -86,8 +86,8 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
   }
 
   const isPrivacy = route === 'privacy';
-  const title = isPrivacy ? 'Privacy Policy (Draft)' : 'Terms of Use (Draft)';
-  const sections: LegalSectionItem[] = isPrivacy ? PRIVACY_POLICY_DRAFT : TERMS_OF_USE_DRAFT;
+  const title = isPrivacy ? 'Privacy Policy' : 'Terms of Use';
+  const sections: LegalSectionItem[] = isPrivacy ? PRIVACY_POLICY_SECTIONS : TERMS_OF_USE_SECTIONS;
 
   return (
     <section className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
@@ -106,27 +106,15 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({
           onClick={() => onSwitchRoute(isPrivacy ? 'terms' : 'privacy')}
           className="min-h-10 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         >
-          View {isPrivacy ? 'Terms of Use (Draft)' : 'Privacy Policy (Draft)'}
+          View {isPrivacy ? 'Terms of Use' : 'Privacy Policy'}
         </button>
-      </div>
-
-      <div
-        role="note"
-        className="mt-6 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200"
-      >
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-        <div>
-          <strong className="font-semibold">Pre-Publication Draft Notice:</strong> This draft document reflects
-          SpacedRep&apos;s current offline Android implementation and is prepared locally inside this website project.
-          Review and verify governing details before publishing live or linking from a public app listing.
-        </div>
       </div>
 
       <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-[#111827]">
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">{title}</h1>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Application: SpacedRep (<code className="text-xs">com.spacedrep.app</code>) &middot; Developer: Ved &middot;
-          Contact:{' '}
+          Effective Date: November 10, 2026 &middot; Application: SpacedRep (
+          <code className="text-xs">com.spacedrep.app</code>) &middot; Developer: Ved &middot; Contact:{' '}
           <a href="mailto:vedsmalve@yahoo.com" className="text-indigo-600 hover:underline dark:text-sky-400">
             vedsmalve@yahoo.com
           </a>

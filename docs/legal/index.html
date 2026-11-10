@@ -12,9 +12,6 @@
       --muted: #475569;
       --primary: #4f46e5;
       --border: #e2e8f0;
-      --warn-bg: #fef3c7;
-      --warn-text: #78350f;
-      --warn-border: #fcd34d;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -24,9 +21,6 @@
         --muted: #94a3b8;
         --primary: #818cf8;
         --border: #334155;
-        --warn-bg: #291807;
-        --warn-text: #fde68a;
-        --warn-border: #78350f;
       }
     }
     * { box-sizing: border-box; }
@@ -48,15 +42,6 @@
       border-radius: 16px;
       padding: 24px;
       margin-bottom: 18px;
-    }
-    .notice {
-      background: var(--warn-bg);
-      color: var(--warn-text);
-      border: 1px solid var(--warn-border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 18px;
-      font-size: 0.92rem;
     }
     h1 { margin: 0 0 8px; font-size: 1.8rem; }
     h2 { margin: 0 0 10px; font-size: 1.2rem; }
@@ -83,11 +68,6 @@
 </head>
 <body>
   <main>
-    <!-- Pre-deployment Hosting Configuration Notice -->
-    <div class="notice">
-      <strong>Hosting Setup Notice (Pre-Release Configuration Required):</strong> Host the files inside <code>docs/legal/</code> on a public HTTPS origin (such as GitHub Pages or Cloudflare Pages), verify public anonymous browser access, and configure the resulting URLs inside Google Play Console before production publication. Placeholder domain: <code>https://YOUR-DOMAIN-HERE/legal/</code>.
-    </div>
-
     <section class="card">
       <h1>SpacedRep Legal Information</h1>
       <p><strong>Effective Date:</strong> November 10, 2026 &middot; <strong>Developer:</strong> Ved &middot; <strong>Contact:</strong> <a class="link" href="mailto:vedsmalve@yahoo.com">vedsmalve@yahoo.com</a></p>

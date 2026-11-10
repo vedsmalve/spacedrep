@@ -106,7 +106,7 @@ SpacedRep/
 │   │   └── androidTest/               # Migration, UI & multi-size/foldable instrumentation tests (8 tests)
 │   ├── build.gradle.kts
 │   └── proguard-rules.pro             # R8 rules & production log stripping
-├── docs/legal/                        # Draft static HTML legal hub, privacy policy & terms
+├── docs/legal/                        # Final static HTML legal hub, privacy policy & terms
 ├── gradle/wrapper/                    # Gradle 8.12 wrapper
 ├── screenshots/responsive/            # Verified application captures across screen classes
 ├── website/                           # Standalone React + TypeScript + Vite introduction website
@@ -175,7 +175,7 @@ See [`website/README.md`](website/README.md) for deployment steps when you are r
 - **Offline-First Local Storage:** Topics, historical review logs, notes, and FSRS metrics are stored locally inside Android's private sandbox database (`spacedrep.db`), while theme and notification settings reside in Jetpack DataStore and local SharedPreferences (`spacedrep_prefs.xml`).
 - **No Developer Cloud Servers or Ads:** SpacedRep does not use user accounts, ad SDKs, crash telemetry harvesting study notes, or remote sync servers. Network manifest configuration sets `cleartextTrafficPermitted="false"` ([`network_security_config.xml`](app/src/main/res/xml/network_security_config.xml)).
 - **Android Auto Backup & Manual Exports:** OS backup rules ([`backup_rules.xml`](app/src/main/res/xml/backup_rules.xml), [`data_extraction_rules.xml`](app/src/main/res/xml/data_extraction_rules.xml)) explicitly scope backups to `spacedrep.db`, `spacedrep_prefs.xml`, and `datastore`. Manual `.json` exports generated via Android's document picker are unencrypted portable text files managed by the user.
-- **Draft Legal Notices:** [`docs/legal/`](docs/legal/index.html) and the website legal views contain pre-publication drafts requiring developer review prior to public hosting or storefront submission.
+- **Public & Website Legal Disclosures:** [`docs/legal/`](docs/legal/index.html) and the website legal views (`/privacy`, `/terms`) provide finalized, deployment-ready disclosures (`Effective Date: November 10, 2026`) ready to be served over HTTPS for Google Play Console compliance.
 
 ---
 

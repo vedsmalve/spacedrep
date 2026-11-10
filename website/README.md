@@ -32,7 +32,7 @@ website/
 │   │   ├── DeviceFrame.tsx           # Phone, tablet, and foldable hardware preview frames
 │   │   ├── Footer.tsx
 │   │   ├── FsrsInteractiveDemo.tsx   # Interactive FSRS-6 workflow simulation
-│   │   ├── LegalDocumentView.tsx     # Pre-publication Draft Privacy Policy, Draft Terms & About
+│   │   ├── LegalDocumentView.tsx     # Privacy Policy, Terms of Use & About views
 │   │   ├── Navbar.tsx                # Sticky responsive nav with Light/Dark switcher & mobile menu
 │   │   └── RevealOnScroll.tsx        # Reduced-motion-safe reveal transitions
 │   ├── data/
@@ -101,7 +101,7 @@ npm run preview
 6. **Free Philosophy Section:** Highlights SpacedRep's permanent zero-monetization commitment (no ads, no paid subscriptions, no premium gates, no donation requests, no payment prompts).
 7. **Developer Section:** Displays exact attribution (`Developed by Ved`, `Made with Love in India`, `Dedicated to all lifelong learners.`) and working `mailto:vedsmalve@yahoo.com` contact link.
 8. **FAQ Accordion:** Keyboard-accessible disclosure items covering verified app details.
-9. **Draft Legal & About Views + 404 Handling:** Client-side routes (`/privacy`, `/terms`, `/about`, `/404`) and `public/404.html`. Privacy Policy and Terms of Use display prominent pre-publication draft notices.
+9. **Legal & About Views + 404 Handling:** Client-side routes (`/privacy`, `/terms`, `/about`, `/404`) and `public/404.html`, presenting reviewed, deployment-ready Privacy Policy (`Effective Date: November 10, 2026`), Terms of Use, and About SpacedRep pages.
 
 ---
 
@@ -132,5 +132,5 @@ Because hosting and domain setup are intentionally left for you to manage indepe
 
 ## Remaining Notes Before Going Public
 
-- **Legal Document Review:** `Draft Privacy Policy` and `Draft Terms of Use` intentionally carry a pre-publication review banner (matching `docs/legal/`). Review jurisdiction/governing-law preferences before linking them on a live production domain or Google Play Console.
+- **Legal Document Hosting & Store Links:** Both `Privacy Policy` and `Terms of Use` pages (on the website and in `docs/legal/`) are finalized (`Effective Date: November 10, 2026`) and ready for static HTTPS hosting. Paste the live Privacy Policy URL into Google Play Console once deployed.
 - **Store Download Link:** No Play Store URL or `.apk` download button is currently shown because SpacedRep has not yet been published on Google Play; when live, add the verified Play Store badge cleanly in `HeroSection.tsx`.

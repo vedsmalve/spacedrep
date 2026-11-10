@@ -53,5 +53,5 @@ keyPassword=YOUR_KEY_PASSWORD
 ```
 Then run `.\gradlew.bat bundleRelease` to produce a production-signed [`SpacedRep-release.aab`](app/build/outputs/bundle/release/).
 
-### Step 3: Legal Review Confirmation
-Have the draft Privacy Policy and Terms & Conditions reviewed if distribution targets jurisdictions with strict statutory consumer disclosures (e.g., EU/EEA GDPR consumer clauses, California CCPA thresholds, or local governing law naming in Terms §8).
+### Step 3: Legal Review Confirmation (Completed)
+Privacy Policy and Terms & Conditions (website views and [`docs/legal/`](docs/legal/index.html)) were reviewed by the developer and finalized (`Effective Date: November 10, 2026`) for public HTTPS hosting and Google Play Console linking. If distribution later targets jurisdictions requiring country-specific statutory addenda, update those disclosures before regional storefront expansion.

@@ -56,8 +56,8 @@ export const App: React.FC = () => {
   useEffect(() => {
     const titles: Record<ActiveRoute, string> = {
       home: 'SpacedRep — Remember more. Revise smarter. Learn for life.',
-      privacy: 'Privacy Policy (Draft) — SpacedRep',
-      terms: 'Terms of Use (Draft) — SpacedRep',
+      privacy: 'Privacy Policy — SpacedRep',
+      terms: 'Terms of Use — SpacedRep',
       about: 'About — SpacedRep',
       'not-found': 'Page Not Found — SpacedRep',
     };

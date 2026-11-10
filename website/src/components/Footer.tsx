@@ -78,7 +78,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateRoute }) => {
                   onClick={() => onNavigateRoute('privacy')}
                   className="min-h-8 text-slate-600 transition-colors hover:text-indigo-600 dark:text-slate-400 dark:hover:text-sky-400"
                 >
-                  Privacy Policy (Draft)
+                  Privacy Policy
                 </button>
               </li>
               <li>
@@ -87,7 +87,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateRoute }) => {
                   onClick={() => onNavigateRoute('terms')}
                   className="min-h-8 text-slate-600 transition-colors hover:text-indigo-600 dark:text-slate-400 dark:hover:text-sky-400"
                 >
-                  Terms of Use (Draft)
+                  Terms of Use
                 </button>
               </li>
               <li>
@@ -105,7 +105,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateRoute }) => {
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center dark:border-slate-800 dark:text-slate-400">
           <p>Developed by Ved &middot; Made with Love in India &middot; Dedicated to all lifelong learners.</p>
-          <p>Pre-publication legal notices require independent review before live hosting.</p>
+          <p>Effective Date: November 10, 2026 &middot; Offline-first &middot; Zero ads or tracking.</p>
         </div>
       </div>
     </footer>

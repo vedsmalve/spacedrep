@@ -3,7 +3,7 @@ export interface LegalSectionItem {
   body: string;
 }
 
-export const PRIVACY_POLICY_DRAFT: LegalSectionItem[] = [
+export const PRIVACY_POLICY_SECTIONS: LegalSectionItem[] = [
   {
     heading: '1. Overview & Developer Identity',
     body: 'SpacedRep is an independent, free, and non-monetized Android spaced-repetition and study-management application developed by Ved (contact: vedsmalve@yahoo.com). There are no advertisements, subscriptions, in-app purchases, or third-party behavioral tracking SDKs in SpacedRep.',
@@ -34,7 +34,7 @@ export const PRIVACY_POLICY_DRAFT: LegalSectionItem[] = [
   },
 ];
 
-export const TERMS_OF_USE_DRAFT: LegalSectionItem[] = [
+export const TERMS_OF_USE_SECTIONS: LegalSectionItem[] = [
   {
     heading: '1. Acceptance & Free Educational Access',
     body: 'By installing or using SpacedRep, you agree to use the application for lawful personal, academic, or educational study purposes. SpacedRep is offered free of charge without advertisements, subscriptions, or paid feature restrictions.',
@@ -60,7 +60,7 @@ export const TERMS_OF_USE_DRAFT: LegalSectionItem[] = [
     body: 'To the fullest extent permitted by law, the developer shall not be liable for indirect, incidental, or consequential damages, or for data loss resulting from device failure, app uninstallation prior to exporting a backup, or corrupted external JSON files.',
   },
   {
-    heading: '7. Updates, Governing Review Note & Contact',
-    body: 'Draft Note: Jurisdiction/governing-law terms remain open for formal legal review before public storefront publication or domain hosting. Questions regarding these draft terms may be sent to vedsmalve@yahoo.com.',
+    heading: '7. Updates & Contact',
+    body: 'These terms may be updated in future releases of SpacedRep. Continued use of the updated application indicates acceptance of the revised terms. Questions regarding these terms may be sent to vedsmalve@yahoo.com.',
   },
 ];
