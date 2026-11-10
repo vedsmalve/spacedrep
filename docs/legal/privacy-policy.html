@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — SpacedRep</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #4f46e5;
+      --border: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #090d16;
+        --surface: #111827;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --primary: #818cf8;
+        --border: #334155;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 24px 16px;
+    }
+    main {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    header, section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.85rem; }
+    h2 { margin: 0 0 10px; font-size: 1.2rem; color: var(--primary); }
+    p, li { color: var(--text); margin: 0 0 10px; }
+    ul { padding-left: 20px; margin: 6px 0 12px; }
+    .meta { color: var(--muted); font-size: 0.92rem; }
+    a { color: var(--primary); }
+    code { background: rgba(100,116,139,0.14); padding: 2px 6px; border-radius: 5px; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="meta"><a href="index.html">&larr; Legal Hub</a> &middot; <a href="terms-and-conditions.html">Terms &amp; Conditions</a></p>
+      <h1>Privacy Policy for SpacedRep</h1>
+      <p class="meta"><strong>Effective Date:</strong> November 10, 2026 &middot; <strong>Last Updated:</strong> November 10, 2026</p>
+      <p class="meta"><strong>Application:</strong> SpacedRep (<code>com.spacedrep.app</code>) &middot; <strong>Developer:</strong> Ved &middot; <strong>Privacy Contact:</strong> <a href="mailto:vedsmalve@yahoo.com">vedsmalve@yahoo.com</a></p>
+    </header>
+
+    <section>
+      <h2>1. Introduction &amp; Developer Identity</h2>
+      <p>SpacedRep is an independent, free Android spaced-repetition and study-management application developed by Ved ("we", "our", or "the developer"). SpacedRep contains no advertisements, subscriptions, in-app purchases, payment systems, or third-party tracking SDKs.</p>
+    </section>
+
+    <section>
+      <h2>2. Information Accessed &amp; Stored on Your Device</h2>
+      <p>All data processed by SpacedRep is stored locally on your Android device to provide spaced-repetition scheduling and study management:</p>
+      <ul>
+        <li><strong>Study Content:</strong> Project labels, topic titles, optional study notes, and historical "Date last revised" dates entered by you.</li>
+        <li><strong>FSRS Scheduling &amp; Review History:</strong> Computed memory stability, difficulty, scheduled intervals, due timestamps, and review ratings stored locally in SQLite (<code>spacedrep.db</code>).</li>
+        <li><strong>Preferences &amp; Customization:</strong> Algorithm settings (target retention, maximum interval), appearance presets, typography scale, density, and notification category preferences stored in SQLite, Jetpack DataStore, and local SharedPreferences.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>3. No Remote Developer Servers &amp; No Third-Party Data Sharing</h2>
+      <p>SpacedRep does not operate developer-managed cloud servers or user accounts, does not perform background remote telemetry, and does not share, rent, or sell your study notes or usage information to third parties. Cleartext HTTP network communication is disabled in the application configuration.</p>
+      <p>If you choose to install SpacedRep via Google Play or enable Android system-level device backup on your phone, Google Play Services or your device manufacturer's backup service operates under their own independent terms and privacy policies.</p>
+    </section>
+
+    <section>
+      <h2>4. Device Permissions Explained</h2>
+      <ul>
+        <li><strong>Post Notifications (<code>POST_NOTIFICATIONS</code>, Android 13+):</strong> Requested only when you opt into Daily, General, or Topic study reminders. Used exclusively on your device to render study notifications.</li>
+        <li><strong>Run at Startup (<code>RECEIVE_BOOT_COMPLETED</code>):</strong> Used strictly to reschedule active WorkManager study reminders after device restart, app updates, or timezone changes.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>5. Security Measures, Backups &amp; Exports</h2>
+      <ul>
+        <li><strong>App-Private Storage:</strong> Application databases and preference files remain isolated inside Android's private app sandbox protected by device File-Based Encryption where supported by your Android OS.</li>
+        <li><strong>Android Auto Backup Scoping:</strong> Backup rules explicitly restrict Android OS backups to <code>spacedrep.db</code>, <code>spacedrep_prefs.xml</code>, and DataStore preference files while excluding cache and temporary storage.</li>
+        <li><strong>Manual JSON Backups:</strong> When you select <em>Export (.json)</em>, Android's document picker saves an unencrypted portable JSON file to the destination you choose. Because exported JSON backups are readable text files, store them carefully in trusted storage locations.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>6. Data Retention, Deletion &amp; User Control</h2>
+      <p>Your data remains stored locally for as long as SpacedRep is installed on your device:</p>
+      <ul>
+        <li>You may edit or delete individual topics, projects, and backup files at any time.</li>
+        <li>You may erase all local topics, review logs, themes, and notification configurations inside <strong>Settings &rarr; Delete All Local Study Data</strong>.</li>
+        <li>Uninstalling SpacedRep removes all app-private data from your device storage. Any manual JSON exports or Google Android OS device backups must be managed through your file manager or Android system backup settings.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>7. Intended Audience &amp; Children's Privacy</h2>
+      <p>SpacedRep is an educational productivity tool intended for general audiences, students, and adult learners. Because SpacedRep does not support user accounts or transmit personal data to developer servers, the developer does not knowingly collect personal information from children.</p>
+    </section>
+
+    <section>
+      <h2>8. Policy Updates &amp; Contact</h2>
+      <p>We may update this Privacy Policy to reflect app enhancements or legal/platform compliance requirements. Updated versions will show a revised Effective Date above and inside the app under <em>Settings &rarr; Privacy &amp; Legal</em>.</p>
+      <p>For questions or privacy requests, please contact Ved at <a href="mailto:vedsmalve@yahoo.com">vedsmalve@yahoo.com</a>.</p>
+    </section>
+  </main>
+</body>
+</html>

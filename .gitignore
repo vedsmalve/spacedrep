@@ -1,0 +1,60 @@
+# Gradle & Android Build Outputs
+.gradle/
+build/
+app/build/
+.kotlin/
+.cxx/
+captures/
+
+# Local Environment, Keystores & Secrets (NEVER commit secrets or credentials)
+local.properties
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+*.crt
+google-services.json
+.env
+.env.*
+!.env.example
+!local.properties.example
+!keystore.properties.example
+
+# Built Binaries, Archives & Personal Data Backups
+*.apk
+*.aab
+*.apks
+*.dex
+*.zip
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*spacedrep*backup*.json
+
+# Website Dependencies & Build Output
+website/node_modules/
+website/dist/
+website/.vite/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Temporary Reverse-Engineering & Scratch Artifacts (Pre-implementation analysis)
+analysis/
+
+# Corrupted legacy screenshot dumps at root; keep verified screenshots/responsive/
+/screenshots/*.png
+!/screenshots/responsive/
+!/screenshots/responsive/*.png
+
+# IDE & OS Metadata
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

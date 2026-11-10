@@ -1,0 +1,3 @@
+# Copy this file to local.properties (untracked) or open the project in Android Studio
+# so the Android SDK path is configured for local Gradle CLI builds.
+sdk.dir=/absolute/path/to/Android/Sdk

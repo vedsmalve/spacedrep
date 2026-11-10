@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Explicitly include only the app SQLite database, onboarding state, and DataStore preferences -->
+    <include domain="database" path="spacedrep.db" />
+    <include domain="sharedpref" path="spacedrep_prefs.xml" />
+    <include domain="file" path="datastore" />
+</full-backup-content>

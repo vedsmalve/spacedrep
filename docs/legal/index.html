@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpacedRep — Legal &amp; Privacy Hub</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #4f46e5;
+      --border: #e2e8f0;
+      --warn-bg: #fef3c7;
+      --warn-text: #78350f;
+      --warn-border: #fcd34d;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #090d16;
+        --surface: #111827;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --primary: #818cf8;
+        --border: #334155;
+        --warn-bg: #291807;
+        --warn-text: #fde68a;
+        --warn-border: #78350f;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 24px 16px;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 18px;
+    }
+    .notice {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      font-size: 0.92rem;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.8rem; }
+    h2 { margin: 0 0 10px; font-size: 1.2rem; }
+    p { margin: 0 0 12px; color: var(--muted); }
+    a.button {
+      display: inline-block;
+      background: var(--primary);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 10px;
+      margin-right: 10px;
+      margin-top: 8px;
+    }
+    a.link { color: var(--primary); text-decoration: underline; }
+    footer {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- Pre-deployment Hosting Configuration Notice -->
+    <div class="notice">
+      <strong>Hosting Setup Notice (Pre-Release Configuration Required):</strong> Host the files inside <code>docs/legal/</code> on a public HTTPS origin (such as GitHub Pages or Cloudflare Pages), verify public anonymous browser access, and configure the resulting URLs inside Google Play Console before production publication. Placeholder domain: <code>https://YOUR-DOMAIN-HERE/legal/</code>.
+    </div>
+
+    <section class="card">
+      <h1>SpacedRep Legal Information</h1>
+      <p><strong>Effective Date:</strong> November 10, 2026 &middot; <strong>Developer:</strong> Ved &middot; <strong>Contact:</strong> <a class="link" href="mailto:vedsmalve@yahoo.com">vedsmalve@yahoo.com</a></p>
+      <p>SpacedRep is a free, offline-first spaced-repetition and study-management Android application dedicated to all lifelong learners. Below are the public legal disclosures governing the application.</p>
+      <a class="button" href="privacy-policy.html">Privacy Policy</a>
+      <a class="button" href="terms-and-conditions.html">Terms &amp; Conditions</a>
+    </section>
+
+    <section class="card">
+      <h2>Local Data Deletion Information</h2>
+      <p>SpacedRep does not require user registration, login credentials, or developer-operated cloud accounts. All study topics, notes, FSRS scheduling parameters, and review history remain locally on your device unless you manually export a JSON backup file or opt into Android OS device backups.</p>
+      <p>To erase all app data stored locally on your device, open <strong>SpacedRep &rarr; Settings &rarr; Delete All Local Study Data</strong>, or uninstall SpacedRep from your Android device.</p>
+    </section>
+
+    <footer>
+      Developed by Ved &middot; Made with Love in India &middot; Dedicated to all lifelong learners.
+    </footer>
+  </main>
+</body>
+</html>

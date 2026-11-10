@@ -1,0 +1,315 @@
+package com.spacedrep.app.service.notification
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import com.spacedrep.app.MainActivity
+import com.spacedrep.app.R
+import com.spacedrep.app.data.local.AppDatabase
+import com.spacedrep.app.data.preferences.NotificationPreferencesRepository
+import com.spacedrep.app.data.repository.TopicRepositoryImpl
+import com.spacedrep.app.domain.model.CategoryNotificationConfig
+import com.spacedrep.app.domain.model.NotificationCategory
+import com.spacedrep.app.domain.model.NotificationSoundOption
+import com.spacedrep.app.domain.model.Topic
+import kotlinx.coroutines.flow.first
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.util.concurrent.TimeUnit
+
+private object NotificationDeduplicator {
+    private const val PREF_NAME = "spacedrep_notif_dedup"
+
+    fun shouldSendToday(context: Context, key: String): Boolean {
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val todayStr = LocalDate.now().toString()
+        val lastSent = prefs.getString(key, null)
+        return lastSent != todayStr
+    }
+
+    fun markSentToday(context: Context, key: String) {
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putString(key, LocalDate.now().toString()).apply()
+    }
+}
+
+private fun buildLaunchIntent(context: Context, requestCode: Int): PendingIntent {
+    val intent = Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    return PendingIntent.getActivity(
+        context,
+        requestCode,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+}
+
+internal fun dispatchCategoryNotification(
+    context: Context,
+    notificationId: Int,
+    category: NotificationCategory,
+    config: CategoryNotificationConfig,
+    title: String,
+    body: String,
+    soundOverride: NotificationSoundOption = config.sound
+) {
+    val channelId = NotificationChannelHelper.ensureChannel(
+        context = context,
+        category = category,
+        config = config,
+        soundOverride = soundOverride
+    )
+
+    val builder = NotificationCompat.Builder(context, channelId)
+        .setSmallIcon(R.drawable.ic_stat_spacedrep)
+        .setContentTitle(title)
+        .setContentText(body)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+        .setPriority(NotificationChannelHelper.toCompatPriority(config.importance))
+        .setContentIntent(buildLaunchIntent(context, notificationId))
+        .setAutoCancel(true)
+
+    if (soundOverride == NotificationSoundOption.SILENT) {
+        builder.setSilent(true)
+    }
+    if (!config.vibrationEnabled) {
+        builder.setVibrate(longArrayOf(0L))
+    }
+
+    try {
+        NotificationManagerCompat.from(context).notify(notificationId, builder.build())
+    } catch (_: SecurityException) {
+        // Notification permission denied or revoked on Android 13+
+    }
+}
+
+/**
+ * Daily Study Summary worker (morning digest).
+ */
+class DailyReminderWorker(
+    private val context: Context,
+    workerParams: WorkerParameters
+) : CoroutineWorker(context, workerParams) {
+
+    companion object {
+        const val DAILY_SUMMARY_NOTIF_ID = 1001
+        const val GENERAL_STUDY_NOTIF_ID = 1002
+        const val TOPIC_DEFAULT_NOTIF_ID = 1003
+
+        fun scheduleDailyReminder(context: Context, hour: Int = 9, minute: Int = 0) {
+            val defaults = com.spacedrep.app.domain.model.NotificationSettings()
+            ReminderScheduler.applySettingsSchedule(
+                context,
+                defaults.copy(
+                    dailySummary = defaults.dailySummary.copy(
+                        enabled = true,
+                        hour = hour,
+                        minute = minute
+                    )
+                )
+            )
+        }
+
+        fun cancelDailyReminder(context: Context) {
+            androidx.work.WorkManager.getInstance(context).cancelUniqueWork(ReminderScheduler.WORK_DAILY_SUMMARY)
+        }
+
+        fun sendTestNotification(
+            context: Context,
+            category: NotificationCategory,
+            config: CategoryNotificationConfig,
+            customSoundOverride: NotificationSoundOption = config.sound
+        ) {
+            val (notifId, title, body) = when (category) {
+                NotificationCategory.DAILY_SUMMARY -> Triple(
+                    DAILY_SUMMARY_NOTIF_ID,
+                    "Daily Study Summary (Test)",
+                    "Good study day! Check your due and overdue topics in SpacedRep."
+                )
+                NotificationCategory.GENERAL -> Triple(
+                    GENERAL_STUDY_NOTIF_ID,
+                    "Study Session Reminder (Test)",
+                    "Take a few minutes to reinforce today's topics in SpacedRep."
+                )
+                NotificationCategory.TOPIC -> Triple(
+                    TOPIC_DEFAULT_NOTIF_ID,
+                    "Topic Due: SpacedRep Preview (Test)",
+                    "Topic reminder using ${customSoundOverride.displayName} alert."
+                )
+            }
+            dispatchCategoryNotification(
+                context = context,
+                notificationId = notifId,
+                category = category,
+                config = config,
+                title = title,
+                body = body,
+                soundOverride = customSoundOverride
+            )
+        }
+    }
+
+    override suspend fun doWork(): Result {
+        val prefsRepo = NotificationPreferencesRepository(context)
+        val settings = prefsRepo.getSettings()
+        if (!settings.dailySummary.enabled) return Result.success()
+
+        if (!NotificationDeduplicator.shouldSendToday(context, "daily_summary")) {
+            return Result.success()
+        }
+
+        val db = AppDatabase.getInstance(context)
+        val dueTopics = TopicRepositoryImpl(db.topicDao(), db.reviewLogDao()).getDueTopics().first()
+        if (dueTopics.isEmpty()) return Result.success()
+
+        val startOfToday = LocalDate.now(ZoneId.systemDefault())
+            .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val overdueCount = dueTopics.count { it.nextPracticeDate < startOfToday }
+
+        val message = when {
+            overdueCount > 0 && dueTopics.size > overdueCount ->
+                "You have ${dueTopics.size} topics due today ($overdueCount overdue). Reinforce your recall now."
+            overdueCount > 0 ->
+                "You have $overdueCount overdue topic${if (overdueCount == 1) "" else "s"} waiting for review."
+            dueTopics.size == 1 ->
+                "1 topic is ready for review today in SpacedRep."
+            else ->
+                "${dueTopics.size} topics are scheduled for review today. Maintain your streak!"
+        }
+
+        dispatchCategoryNotification(
+            context = context,
+            notificationId = DAILY_SUMMARY_NOTIF_ID,
+            category = NotificationCategory.DAILY_SUMMARY,
+            config = settings.dailySummary,
+            title = "SpacedRep Daily Summary",
+            body = message
+        )
+        NotificationDeduplicator.markSentToday(context, "daily_summary")
+        return Result.success()
+    }
+}
+
+/**
+ * General Study Reminder worker (habit & momentum nudge).
+ */
+class GeneralStudyWorker(
+    private val context: Context,
+    workerParams: WorkerParameters
+) : CoroutineWorker(context, workerParams) {
+
+    override suspend fun doWork(): Result {
+        val settings = NotificationPreferencesRepository(context).getSettings()
+        if (!settings.generalStudy.enabled) return Result.success()
+
+        if (!NotificationDeduplicator.shouldSendToday(context, "general_study")) {
+            return Result.success()
+        }
+
+        val db = AppDatabase.getInstance(context)
+        val repo = TopicRepositoryImpl(db.topicDao(), db.reviewLogDao())
+        val dueCount = repo.getDueCount()
+        if (dueCount <= 0) return Result.success()
+
+        dispatchCategoryNotification(
+            context = context,
+            notificationId = DailyReminderWorker.GENERAL_STUDY_NOTIF_ID,
+            category = NotificationCategory.GENERAL,
+            config = settings.generalStudy,
+            title = "Time to Review in SpacedRep",
+            body = "You still have $dueCount topic${if (dueCount == 1) "" else "s"} due today. A quick session keeps memory strong."
+        )
+        NotificationDeduplicator.markSentToday(context, "general_study")
+        return Result.success()
+    }
+}
+
+/**
+ * Topic-Specific Reminders worker honoring per-topic toggles, custom times, and custom sound overrides.
+ */
+class TopicReminderWorker(
+    private val context: Context,
+    workerParams: WorkerParameters
+) : CoroutineWorker(context, workerParams) {
+
+    override suspend fun doWork(): Result {
+        val settings = NotificationPreferencesRepository(context).getSettings()
+        val categoryConfig = settings.topicReminders
+        if (!categoryConfig.enabled) return Result.success()
+
+        val db = AppDatabase.getInstance(context)
+        val repo = TopicRepositoryImpl(db.topicDao(), db.reviewLogDao())
+        val dueTopics: List<Topic> = repo.getDueTopics().first()
+            .filter { it.topicReminderEnabled }
+
+        if (dueTopics.isEmpty()) return Result.success()
+
+        val nowTime = LocalTime.now()
+        val nowMinutes = nowTime.hour * 60 + nowTime.minute
+
+        // Group topics either by custom sound override or standard bucket so Android channels play reliably
+        val readyTopics = dueTopics.filter { topic ->
+            val dedupKey = "topic_${topic.id}"
+            if (!NotificationDeduplicator.shouldSendToday(context, dedupKey)) {
+                false
+            } else if (topic.topicReminderHour != null && topic.topicReminderMinute != null) {
+                val targetMinutes = topic.topicReminderHour * 60 + topic.topicReminderMinute
+                // Fire if we are within or past the topic's scheduled minute today
+                nowMinutes >= targetMinutes
+            } else {
+                true
+            }
+        }
+
+        if (readyTopics.isEmpty()) return Result.success()
+
+        // Topics with explicit per-topic sound overrides get individual channel-accurate alerts (capped at 4)
+        val withCustomSound = readyTopics.filter { !it.topicReminderSound.isNullOrBlank() }
+        val withDefaultSound = readyTopics.filter { it.topicReminderSound.isNullOrBlank() }
+
+        withCustomSound.take(4).forEach { topic ->
+            val soundOpt = NotificationSoundOption.fromKey(topic.topicReminderSound)
+            val notifId = 2000 + (topic.id.hashCode() and 0x7FFF) % 5000
+            dispatchCategoryNotification(
+                context = context,
+                notificationId = notifId,
+                category = NotificationCategory.TOPIC,
+                config = categoryConfig,
+                title = "Topic Due: ${topic.name}",
+                body = topic.project?.let { "[$it] Ready for spaced repetition." } ?: "Ready for your spaced repetition review.",
+                soundOverride = soundOpt
+            )
+            NotificationDeduplicator.markSentToday(context, "topic_${topic.id}")
+        }
+
+        if (withDefaultSound.isNotEmpty()) {
+            val firstTopic = withDefaultSound.first()
+            val body = if (withDefaultSound.size == 1) {
+                firstTopic.project?.let { "[${it}] Time to review ${firstTopic.name}." }
+                    ?: "Time to review ${firstTopic.name}."
+            } else {
+                "${firstTopic.name} and ${withDefaultSound.size - 1} other topic${if (withDefaultSound.size - 1 == 1) "" else "s"} are due."
+            }
+            dispatchCategoryNotification(
+                context = context,
+                notificationId = DailyReminderWorker.TOPIC_DEFAULT_NOTIF_ID,
+                category = NotificationCategory.TOPIC,
+                config = categoryConfig,
+                title = if (withDefaultSound.size == 1) "Topic Due: ${firstTopic.name}" else "${withDefaultSound.size} Topics Due for Review",
+                body = body,
+                soundOverride = categoryConfig.sound
+            )
+            withDefaultSound.forEach { topic ->
+                NotificationDeduplicator.markSentToday(context, "topic_${topic.id}")
+            }
+        }
+
+        return Result.success()
+    }
+}
