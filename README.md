@@ -9,7 +9,7 @@
 [![Website](https://img.shields.io/badge/Website-React%20%2B%20TypeScript%20%2B%20Vite-646CFF.svg)](website/README.md)
 [![Access](https://img.shields.io/badge/Access-100%25%20Free%20%26%20Ad--Free-10B981.svg)](#project-philosophy)
 
-SpacedRep is an independent, offline-first spaced-repetition and study-management Android application powered by the **FSRS-6 (Free Spaced Repetition Scheduler)** model, accompanied by a standalone product introduction website inside [`website/`](website/).
+SpacedRep is an independent, offline-first spaced-repetition and study-management Android application powered by the **FSRS-6 (Free Spaced Repetition Scheduler)** model, accompanied by a standalone product introduction [website](https://spacedrep.pages.dev/).
 
 Learners often juggle scattered notes and revisit topics inconsistently—either cramming too early or forgetting critical concepts before an exam. SpacedRep organizes topics into projects, schedules each revision around memory stability and recall difficulty, visualizes genuine historical review consistency, and stays completely free without ads, paywalls, or developer cloud tracking.
 
