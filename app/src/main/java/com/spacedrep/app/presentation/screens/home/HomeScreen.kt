@@ -1,5 +1,6 @@
 package com.spacedrep.app.presentation.screens.home
 
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +17,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -35,7 +38,8 @@ import java.time.ZoneId
 fun HomeScreen(
     viewModel: TasksViewModel,
     onNavigateToCalendar: () -> Unit = {},
-    onNavigateToAnalytics: () -> Unit = {}
+    onNavigateToAnalytics: () -> Unit = {},
+    onNavigateToAboutSupport: () -> Unit = {}
 ) {
     val dueTopics by viewModel.dueTopics.collectAsState()
     val allTopics by viewModel.allTopics.collectAsState()
@@ -133,6 +137,14 @@ fun HomeScreen(
                     }) {
                         Icon(Icons.Rounded.CalendarMonth, contentDescription = "Open Review Calendar")
                     }
+                    Spacer(modifier = Modifier.width(2.dp))
+                    HomeHeartButton(
+                        reducedAnimations = tokens.reducedAnimations,
+                        onClick = {
+                            haptic()
+                            onNavigateToAboutSupport()
+                        }
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
@@ -174,11 +186,12 @@ fun HomeScreen(
                             )
                         }
                     }
-                    items(overdueTopics, key = { it.id }) { topic ->
+                    items(overdueTopics, key = { it.id }, contentType = { "topic_card" }) { topic ->
                         TopicItemCard(
                             topic = topic,
                             isSelected = false,
                             isMultiSelect = false,
+                            todayLocal = todayLocal,
                             onCardClick = {
                                 haptic()
                                 viewModel.activeRatingTopic.value = topic
@@ -202,11 +215,12 @@ fun HomeScreen(
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
-                    items(todayTopics, key = { it.id }) { topic ->
+                    items(todayTopics, key = { it.id }, contentType = { "topic_card" }) { topic ->
                         TopicItemCard(
                             topic = topic,
                             isSelected = false,
                             isMultiSelect = false,
+                            todayLocal = todayLocal,
                             onCardClick = {
                                 haptic()
                                 viewModel.activeRatingTopic.value = topic
@@ -219,15 +233,6 @@ fun HomeScreen(
                                 haptic()
                                 viewModel.activeRatingTopic.value = topic
                             }
-                        )
-                    }
-                }
-
-                if (dueTopics.isEmpty()) {
-                    item {
-                        AllDoneHomeCard(
-                            allTopicsCount = allTopics.size,
-                            onAddTopic = { viewModel.isAddTopicSheetOpen.value = true }
                         )
                     }
                 }
@@ -252,12 +257,14 @@ fun HomeScreen(
                                     HomeHeroCard(
                                         dueCount = dueTopics.size,
                                         overdueCount = overdueTopics.size,
+                                        allTopicsCount = allTopics.size,
                                         onStartSession = {
                                             if (dueTopics.isNotEmpty()) {
                                                 haptic()
                                                 viewModel.startReviewSession()
                                             }
-                                        }
+                                        },
+                                        onAddTopic = { viewModel.isAddTopicSheetOpen.value = true }
                                     )
                                 }
                                 if (analyticsData.forecast7Days.isNotEmpty()) {
@@ -300,12 +307,14 @@ fun HomeScreen(
                                     HomeHeroCard(
                                         dueCount = dueTopics.size,
                                         overdueCount = overdueTopics.size,
+                                        allTopicsCount = allTopics.size,
                                         onStartSession = {
                                             if (dueTopics.isNotEmpty()) {
                                                 haptic()
                                                 viewModel.startReviewSession()
                                             }
-                                        }
+                                        },
+                                        onAddTopic = { viewModel.isAddTopicSheetOpen.value = true }
                                     )
                                 }
                                 if (analyticsData.forecast7Days.isNotEmpty()) {
@@ -364,12 +373,14 @@ fun HomeScreen(
                                 HomeHeroCard(
                                     dueCount = dueTopics.size,
                                     overdueCount = overdueTopics.size,
+                                    allTopicsCount = allTopics.size,
                                     onStartSession = {
                                         if (dueTopics.isNotEmpty()) {
                                             haptic()
                                             viewModel.startReviewSession()
                                         }
-                                    }
+                                    },
+                                    onAddTopic = { viewModel.isAddTopicSheetOpen.value = true }
                                 )
                             }
 
@@ -404,7 +415,7 @@ fun HomeScreen(
                                         )
                                     }
                                 }
-                                items(overdueTopics, key = { it.id }) { topic ->
+                                items(overdueTopics, key = { it.id }, contentType = { "topic_card" }) { topic ->
                                     TopicItemCard(
                                         topic = topic,
                                         isSelected = false,
@@ -432,7 +443,7 @@ fun HomeScreen(
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                                     )
                                 }
-                                items(todayTopics, key = { it.id }) { topic ->
+                                items(todayTopics, key = { it.id }, contentType = { "topic_card" }) { topic ->
                                     TopicItemCard(
                                         topic = topic,
                                         isSelected = false,
@@ -453,14 +464,7 @@ fun HomeScreen(
                                 }
                             }
 
-                            if (dueTopics.isEmpty()) {
-                                item {
-                                    AllDoneHomeCard(
-                                        allTopicsCount = allTopics.size,
-                                        onAddTopic = { viewModel.isAddTopicSheetOpen.value = true }
-                                    )
-                                }
-                            }
+
 
                             if (analyticsData.projectBreakdowns.isNotEmpty()) {
                                 item {
@@ -545,7 +549,9 @@ private fun HomeProjectCard(
 fun HomeHeroCard(
     dueCount: Int,
     overdueCount: Int,
-    onStartSession: () -> Unit
+    allTopicsCount: Int = 0,
+    onStartSession: () -> Unit,
+    onAddTopic: () -> Unit = {}
 ) {
     val tokens = LocalSpacedRepTokens.current
     val activeContainer = MaterialTheme.colorScheme.primary
@@ -616,6 +622,50 @@ fun HomeHeroCard(
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 }
+            } else if (allTopicsCount == 0) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "Welcome to SpacedRep",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "You haven't added any study topics yet. Add your first topic to start FSRS scheduling.",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Button(
+                        onClick = onAddTopic,
+                        modifier = Modifier.heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Add First Topic", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                    }
+                }
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -685,59 +735,58 @@ fun HomeWeeklyMiniForecast(
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val days = forecast.take(7)
-                val perColWidth = maxWidth / days.size.coerceAtLeast(1)
-                val useSingleChar = (perColWidth < 36.dp && adaptive.effectiveFontScale >= 1.25f) ||
-                    adaptive.effectiveFontScale >= 1.6f
-                val useShortToday = perColWidth < 46.dp || adaptive.isHighFontScale
+            val days = remember(forecast) { forecast.take(7) }
+            val approxCardWidth = (adaptive.windowWidthDp - adaptive.horizontalGutter * 2 - tokens.cardPadding * 2).coerceAtLeast(240.dp)
+            val perColWidth = approxCardWidth / days.size.coerceAtLeast(1)
+            val useSingleChar = (perColWidth < 36.dp && adaptive.effectiveFontScale >= 1.25f) ||
+                adaptive.effectiveFontScale >= 1.6f
+            val useShortToday = perColWidth < 46.dp || adaptive.isHighFontScale
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    days.forEach { item ->
-                        val compactLabel = when {
-                            item.dayLabel.equals("Today", ignoreCase = true) -> when {
-                                useSingleChar -> "T"
-                                useShortToday -> "Tod"
-                                else -> item.dayLabel
-                            }
-                            useSingleChar -> item.dayLabel.take(1)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                days.forEach { item ->
+                    val compactLabel = when {
+                        item.dayLabel.equals("Today", ignoreCase = true) -> when {
+                            useSingleChar -> "T"
+                            useShortToday -> "Tod"
                             else -> item.dayLabel
                         }
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.weight(1f)
+                        useSingleChar -> item.dayLabel.take(1)
+                        else -> item.dayLabel
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = compactLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Clip
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 30.dp, minHeight = 30.dp)
+                                .clip(RoundedCornerShape(15.dp))
+                                .background(
+                                    if (item.scheduledCount > 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = compactLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Clip
+                                text = "${item.scheduledCount}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = if (item.scheduledCount > 0) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (item.scheduledCount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
+                                maxLines = 1
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Box(
-                                modifier = Modifier
-                                    .defaultMinSize(minWidth = 30.dp, minHeight = 30.dp)
-                                    .clip(RoundedCornerShape(15.dp))
-                                    .background(
-                                        if (item.scheduledCount > 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                        else MaterialTheme.colorScheme.surfaceVariant
-                                    )
-                                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "${item.scheduledCount}",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = if (item.scheduledCount > 0) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (item.scheduledCount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                    ),
-                                    maxLines = 1
-                                )
-                            }
                         }
                     }
                 }
@@ -747,66 +796,40 @@ fun HomeWeeklyMiniForecast(
 }
 
 @Composable
-fun AllDoneHomeCard(
-    allTopicsCount: Int,
-    onAddTopic: () -> Unit = {}
+private fun HomeHeartButton(
+    reducedAnimations: Boolean,
+    onClick: () -> Unit
 ) {
-    val tokens = LocalSpacedRepTokens.current
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(tokens.cardCornerRadius),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, tokens.palette.border)
+    val heartColor = Color(0xFFFF4081)
+    val scaleState: State<Float> = if (reducedAnimations) {
+        remember { mutableFloatStateOf(1f) }
+    } else {
+        val infiniteHeartTransition = rememberInfiniteTransition(label = "HomeHeartPulse")
+        infiniteHeartTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.15f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1200, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "heartPulse"
+        )
+    }
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(40.dp)
     ) {
-        Column(
+        Icon(
+            imageVector = Icons.Rounded.Favorite,
+            contentDescription = "About & Support SpacedRep",
+            tint = heartColor,
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(tokens.cardPadding + 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(tokens.completedColor.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Rounded.Celebration,
-                    contentDescription = null,
-                    tint = tokens.completedColor,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "Zero Reviews Pending",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = if (allTopicsCount == 0)
-                    "You haven't added any study topics yet. Add your first topic to start FSRS scheduling."
-                else
-                    "Your memory stability is on track. Upcoming reviews will appear automatically as retrievability reaches threshold.",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            )
-            if (allTopicsCount == 0) {
-                Spacer(modifier = Modifier.height(14.dp))
-                Button(
-                    onClick = onAddTopic,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Add First Topic", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                .size(20.dp)
+                .graphicsLayer {
+                    val s = scaleState.value
+                    scaleX = s
+                    scaleY = s
                 }
-            }
-        }
+        )
     }
 }

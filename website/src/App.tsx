@@ -4,6 +4,7 @@ import { Footer } from './components/Footer';
 import { LegalDocumentView } from './components/LegalDocumentView';
 import { ActiveRoute, Navbar } from './components/Navbar';
 import { DeveloperSection } from './sections/DeveloperSection';
+import { DownloadSection } from './sections/DownloadSection';
 import { FaqSection } from './sections/FaqSection';
 import { FeaturesSection } from './sections/FeaturesSection';
 import { HeroSection } from './sections/HeroSection';
@@ -136,6 +137,7 @@ export const App: React.FC = () => {
         {activeRoute === 'home' && (
           <>
             <HeroSection onScrollToSection={scrollToSection} />
+            <DownloadSection />
             <ProductShowcase />
             <FeaturesSection />
             <HowItWorksSection />

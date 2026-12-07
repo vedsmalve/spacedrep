@@ -30,6 +30,15 @@ import com.spacedrep.app.domain.repository.TopicRepository
 import com.spacedrep.app.presentation.components.SortMode
 import com.spacedrep.app.service.notification.DailyReminderWorker
 import com.spacedrep.app.service.notification.ReminderScheduler
+import com.spacedrep.app.service.update.ApkDownloaderAndVerifier
+import com.spacedrep.app.service.update.DownloadState
+import com.spacedrep.app.service.update.UpdateCheckResult
+import com.spacedrep.app.service.update.UpdateCheckWorker
+import com.spacedrep.app.service.update.UpdateChecker
+import com.spacedrep.app.service.update.UpdateMetadata
+import com.spacedrep.app.service.update.UpdatePreferences
+import com.spacedrep.app.service.update.UpdatePreferencesRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -48,7 +57,8 @@ class TasksViewModel(
     private val topicRepository: TopicRepository,
     private val settingsRepository: SettingsRepository,
     private val appearanceRepository: AppearanceRepository? = null,
-    private val notificationSettingsRepository: NotificationSettingsRepository? = null
+    private val notificationSettingsRepository: NotificationSettingsRepository? = null,
+    private val updatePreferencesRepository: UpdatePreferencesRepository? = null
 ) : ViewModel() {
 
     // Filter states
@@ -90,6 +100,91 @@ class TasksViewModel(
     val notificationSettings: StateFlow<NotificationSettings> = (notificationSettingsRepository?.settingsFlow ?: fallbackNotifications)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), NotificationSettings())
 
+    private val fallbackUpdatePrefs = MutableStateFlow(UpdatePreferences())
+    val updatePreferences: StateFlow<UpdatePreferences> = (updatePreferencesRepository?.preferencesFlow ?: fallbackUpdatePrefs)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UpdatePreferences())
+
+    private val _updateCheckResult = MutableStateFlow<UpdateCheckResult?>(null)
+    val updateCheckResult: StateFlow<UpdateCheckResult?> = _updateCheckResult.asStateFlow()
+
+    val isCheckingForUpdates = MutableStateFlow(false)
+    val downloadState: StateFlow<DownloadState> = ApkDownloaderAndVerifier.downloadState
+
+    fun checkForUpdates(appContext: Context, manual: Boolean) {
+        val repo = updatePreferencesRepository ?: return
+        if (isCheckingForUpdates.value) return
+        viewModelScope.launch {
+            val prefs = repo.getPreferences()
+            if (!manual && !prefs.autoCheckEnabled) return@launch
+            isCheckingForUpdates.value = true
+            try {
+                val result = UpdateChecker.checkForUpdates(
+                    context = appContext,
+                    prefsRepo = repo,
+                    forceNetwork = manual
+                )
+                _updateCheckResult.value = result
+                if (manual) {
+                    when (result) {
+                        is UpdateCheckResult.UpToDate -> userMessages.tryEmit("You're on the latest version of SpacedRep.")
+                        is UpdateCheckResult.NoReleasePublished -> userMessages.tryEmit("No stable GitHub Release published yet.")
+                        is UpdateCheckResult.RateLimited -> userMessages.tryEmit(result.message)
+                        is UpdateCheckResult.NetworkError -> userMessages.tryEmit(result.message)
+                        is UpdateCheckResult.InvalidMetadata -> userMessages.tryEmit(result.message)
+                        is UpdateCheckResult.UpdateAvailable -> {
+                            // Dialog will appear automatically
+                        }
+                    }
+                } else if (result is UpdateCheckResult.UpdateAvailable && prefs.autoDownloadEnabled) {
+                    ApkDownloaderAndVerifier.downloadAndVerify(
+                        context = appContext,
+                        metadata = result.metadata,
+                        wifiOnly = prefs.wifiOnlyDownload
+                    )
+                }
+            } finally {
+                isCheckingForUpdates.value = false
+            }
+        }
+    }
+
+    fun startUpdateDownload(appContext: Context, metadata: UpdateMetadata) {
+        viewModelScope.launch {
+            val wifiOnly = updatePreferences.value.wifiOnlyDownload
+            ApkDownloaderAndVerifier.downloadAndVerify(appContext, metadata, wifiOnly)
+        }
+    }
+
+    fun resetUpdateDownloadError() {
+        ApkDownloaderAndVerifier.resetState()
+    }
+
+    fun dismissUpdateDialog(versionCode: Int) {
+        viewModelScope.launch {
+            updatePreferencesRepository?.setDismissedVersionCode(versionCode)
+            _updateCheckResult.value = null
+        }
+    }
+
+    fun setAutoUpdateCheck(appContext: Context, enabled: Boolean) {
+        viewModelScope.launch {
+            updatePreferencesRepository?.setAutoCheckEnabled(enabled)
+            UpdateCheckWorker.schedulePeriodicCheck(appContext, enabled)
+        }
+    }
+
+    fun setAutoUpdateDownload(enabled: Boolean) {
+        viewModelScope.launch {
+            updatePreferencesRepository?.setAutoDownloadEnabled(enabled)
+        }
+    }
+
+    fun setWifiOnlyUpdateDownload(wifiOnly: Boolean) {
+        viewModelScope.launch {
+            updatePreferencesRepository?.setWifiOnlyDownload(wifiOnly)
+        }
+    }
+
     val calendarDueCounts: StateFlow<List<CalendarDayCount>> = topicRepository.getCalendarDueCounts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -106,7 +201,8 @@ class TasksViewModel(
         analyticsSelectedProject
     ) { topics, logs, timeframe, project ->
         AnalyticsCalculator.calculate(topics, logs, timeframe, project)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AnalyticsDashboardData())
+    }.flowOn(Dispatchers.Default)
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AnalyticsDashboardData())
 
     fun getLogsForTopic(topicId: String): Flow<List<ReviewLogEntity>> {
         return topicRepository.getLogsForTopic(topicId)
@@ -133,7 +229,8 @@ class TasksViewModel(
             developingCount = scopedTopics.count { it.masteryLevel == MasteryLevel.DEVELOPING },
             masteredCount = scopedTopics.count { it.masteryLevel == MasteryLevel.MASTERED }
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ProjectMasteryStats())
+    }.flowOn(Dispatchers.Default)
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ProjectMasteryStats())
 
     // All topics filtered and sorted
     val filteredTopics: StateFlow<List<Topic>> = combine(
@@ -165,7 +262,8 @@ class TasksViewModel(
             SortMode.DUE_DATE -> list.sortedBy { it.nextPracticeDate }
             SortMode.CREATED_DATE -> list.sortedByDescending { it.createdAt }
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }.flowOn(Dispatchers.Default)
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Due queue (due today or overdue)
     val dueTopics: StateFlow<List<Topic>> = combine(
@@ -177,7 +275,8 @@ class TasksViewModel(
         } else {
             topics
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }.flowOn(Dispatchers.Default)
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Topic CRUD Actions
     fun createTopic(
@@ -524,7 +623,8 @@ class TasksViewModel(
         private val topicRepository: TopicRepository,
         private val settingsRepository: SettingsRepository,
         private val appearanceRepository: AppearanceRepository? = null,
-        private val notificationSettingsRepository: NotificationSettingsRepository? = null
+        private val notificationSettingsRepository: NotificationSettingsRepository? = null,
+        private val updatePreferencesRepository: UpdatePreferencesRepository? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -532,7 +632,8 @@ class TasksViewModel(
                 topicRepository = topicRepository,
                 settingsRepository = settingsRepository,
                 appearanceRepository = appearanceRepository,
-                notificationSettingsRepository = notificationSettingsRepository
+                notificationSettingsRepository = notificationSettingsRepository,
+                updatePreferencesRepository = updatePreferencesRepository
             ) as T
         }
     }

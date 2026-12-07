@@ -61,6 +61,7 @@ fun TasksScreen(
     val adaptive = LocalSpacedRepAdaptiveInfo.current
     val haptic = rememberHapticTrigger()
     val horizontalOverscrollConsumer = rememberConsumeHorizontalOverscroll()
+    val todayLocal = remember { LocalDate.now(ZoneId.systemDefault()) }
 
     var isSearchVisible by rememberSaveable { mutableStateOf(false) }
     var isProjectMenuOpen by remember { mutableStateOf(false) }
@@ -474,19 +475,32 @@ fun TasksScreen(
                                     horizontalArrangement = Arrangement.spacedBy(tokens.itemSpacing),
                                     verticalArrangement = Arrangement.spacedBy(tokens.itemSpacing)
                                 ) {
-                                    gridItems(topics, key = { it.id }) { topic ->
+                                    gridItems(topics, key = { it.id }, contentType = { "topic_card" }) { topic ->
                                         val isSelected = selectedIds.contains(topic.id)
                                         TopicItemCard(
                                             topic = topic,
                                             isSelected = isSelected,
                                             isMultiSelect = isMultiSelect,
+                                            todayLocal = todayLocal,
                                             onCardClick = {
-                                                if (isMultiSelect) viewModel.toggleTopicSelection(topic.id)
-                                                else viewModel.activeEditTopic.value = topic
+                                                if (isMultiSelect) {
+                                                    viewModel.toggleTopicSelection(topic.id)
+                                                } else {
+                                                    haptic()
+                                                    viewModel.activeRatingTopic.value = topic
+                                                }
                                             },
                                             onLongClick = {
                                                 haptic()
-                                                viewModel.toggleTopicSelection(topic.id)
+                                                if (isMultiSelect) {
+                                                    viewModel.toggleTopicSelection(topic.id)
+                                                } else {
+                                                    viewModel.activeEditTopic.value = topic
+                                                }
+                                            },
+                                            onEditClick = {
+                                                haptic()
+                                                viewModel.activeEditTopic.value = topic
                                             },
                                             onCheckDone = {
                                                 haptic()
@@ -506,19 +520,32 @@ fun TasksScreen(
                                     ),
                                     verticalArrangement = Arrangement.spacedBy(tokens.itemSpacing)
                                 ) {
-                                    items(topics, key = { it.id }) { topic ->
+                                    items(topics, key = { it.id }, contentType = { "topic_card" }) { topic ->
                                         val isSelected = selectedIds.contains(topic.id)
                                         TopicItemCard(
                                             topic = topic,
                                             isSelected = isSelected,
                                             isMultiSelect = isMultiSelect,
+                                            todayLocal = todayLocal,
                                             onCardClick = {
-                                                if (isMultiSelect) viewModel.toggleTopicSelection(topic.id)
-                                                else viewModel.activeEditTopic.value = topic
+                                                if (isMultiSelect) {
+                                                    viewModel.toggleTopicSelection(topic.id)
+                                                } else {
+                                                    haptic()
+                                                    viewModel.activeRatingTopic.value = topic
+                                                }
                                             },
                                             onLongClick = {
                                                 haptic()
-                                                viewModel.toggleTopicSelection(topic.id)
+                                                if (isMultiSelect) {
+                                                    viewModel.toggleTopicSelection(topic.id)
+                                                } else {
+                                                    viewModel.activeEditTopic.value = topic
+                                                }
+                                            },
+                                            onEditClick = {
+                                                haptic()
+                                                viewModel.activeEditTopic.value = topic
                                             },
                                             onCheckDone = {
                                                 haptic()
@@ -580,19 +607,32 @@ fun TasksScreen(
                                         )
                                     }
                                 }
-                                items(topics, key = { it.id }) { topic ->
+                                items(topics, key = { it.id }, contentType = { "topic_card" }) { topic ->
                                     val isSelected = selectedIds.contains(topic.id)
                                     TopicItemCard(
                                         topic = topic,
                                         isSelected = isSelected,
                                         isMultiSelect = isMultiSelect,
+                                        todayLocal = todayLocal,
                                         onCardClick = {
-                                            if (isMultiSelect) viewModel.toggleTopicSelection(topic.id)
-                                            else viewModel.activeEditTopic.value = topic
+                                            if (isMultiSelect) {
+                                                viewModel.toggleTopicSelection(topic.id)
+                                            } else {
+                                                haptic()
+                                                viewModel.activeRatingTopic.value = topic
+                                            }
                                         },
                                         onLongClick = {
                                             haptic()
-                                            viewModel.toggleTopicSelection(topic.id)
+                                            if (isMultiSelect) {
+                                                viewModel.toggleTopicSelection(topic.id)
+                                            } else {
+                                                viewModel.activeEditTopic.value = topic
+                                            }
+                                        },
+                                        onEditClick = {
+                                            haptic()
+                                            viewModel.activeEditTopic.value = topic
                                         },
                                         onCheckDone = {
                                             haptic()
@@ -942,7 +982,9 @@ fun TopicItemCard(
     isMultiSelect: Boolean,
     onCardClick: () -> Unit,
     onLongClick: () -> Unit,
-    onCheckDone: () -> Unit
+    onCheckDone: () -> Unit,
+    onEditClick: (() -> Unit)? = null,
+    todayLocal: LocalDate = remember { LocalDate.now(ZoneId.systemDefault()) }
 ) {
     val tokens = LocalSpacedRepTokens.current
     val mastery = topic.masteryLevel
@@ -953,7 +995,9 @@ fun TopicItemCard(
         MasteryLevel.MASTERED -> MasteryMasteredColor
     }
 
-    val dueText = formatDueBadge(topic.nextPracticeDate, tokens)
+    val dueText = remember(topic.nextPracticeDate, todayLocal, tokens) {
+        formatDueBadge(topic.nextPracticeDate, tokens, todayLocal)
+    }
 
     Surface(
         modifier = Modifier
@@ -1045,6 +1089,20 @@ fun TopicItemCard(
                     )
                 }
             }
+
+            if (!isMultiSelect && onEditClick != null) {
+                IconButton(
+                    onClick = onEditClick,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = "Edit Topic",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
         }
     }
 }
@@ -1053,10 +1111,10 @@ data class DueBadgeInfo(val text: String, val color: Color, val isUrgent: Boolea
 
 fun formatDueBadge(
     nextPracticeDate: Long,
-    tokens: SpacedRepDesignTokens? = null
+    tokens: SpacedRepDesignTokens? = null,
+    todayLocal: LocalDate = LocalDate.now(ZoneId.systemDefault())
 ): DueBadgeInfo {
     val zoneId = ZoneId.systemDefault()
-    val todayLocal = LocalDate.now(zoneId)
     val dueLocal = Instant.ofEpochMilli(nextPracticeDate).atZone(zoneId).toLocalDate()
     val diffDays = ChronoUnit.DAYS.between(todayLocal, dueLocal).toInt()
 

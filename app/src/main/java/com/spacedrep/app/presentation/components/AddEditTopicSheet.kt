@@ -76,9 +76,7 @@ fun AddEditTopicSheet(
         LocalDate.now(ZoneId.systemDefault()).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
     }
     var selectedRevisionDate by rememberSaveable(topicKey) {
-        mutableStateOf<Long?>(
-            if (existingTopic != null) existingTopic.initialRevisionDate else todayNoonMillis
-        )
+        mutableStateOf<Long?>(existingTopic?.initialRevisionDate)
     }
     var showDatePicker by rememberSaveable(topicKey) { mutableStateOf(false) }
 

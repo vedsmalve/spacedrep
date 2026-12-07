@@ -6,8 +6,8 @@ const COMMITMENTS = [
   'No advertisements.',
   'No paid subscriptions.',
   'No premium feature restrictions.',
-  'No donation requests.',
-  'No payment requirements.',
+  'No paywalls or compulsory fees.',
+  'No feature lockouts.',
 ];
 
 export const PhilosophySection: React.FC = () => {

@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+import java.time.Instant
 import java.util.Properties
 
 plugins {
@@ -147,4 +149,68 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.room:room-testing:$roomVersion")
     androidTestImplementation("androidx.window:window-testing:1.3.0")
+}
+
+// Generates SpacedRep-universal.apk, SpacedRep-universal.apk.sha256, and SpacedRep-update.json
+// from the actual release APK build metadata for manual GitHub Releases publishing.
+tasks.register("prepareGitHubReleaseAssets") {
+    group = "distribution"
+    description = "Packages SpacedRep-universal.apk, SHA-256 checksum, and SpacedRep-update.json from the release APK."
+    dependsOn("assembleRelease")
+
+    doLast {
+        val releaseApk = layout.buildDirectory.file("outputs/apk/release/SpacedRep-release.apk").get().asFile
+        if (!releaseApk.exists()) {
+            throw GradleException("Release APK not found at ${releaseApk.absolutePath}. Run assembleRelease first.")
+        }
+        val outDir = layout.buildDirectory.dir("release-assets").get().asFile
+        outDir.mkdirs()
+
+        val universalApk = File(outDir, "SpacedRep-universal.apk")
+        releaseApk.copyTo(universalApk, overwrite = true)
+
+        val digest = MessageDigest.getInstance("SHA-256")
+        universalApk.inputStream().use { fis ->
+            val buf = ByteArray(16 * 1024)
+            while (true) {
+                val read = fis.read(buf)
+                if (read == -1) break
+                digest.update(buf, 0, read)
+            }
+        }
+        val sha256Hex = digest.digest().joinToString("") { "%02x".format(it) }
+
+        val shaFile = File(outDir, "SpacedRep-universal.apk.sha256")
+        shaFile.writeText("$sha256Hex  SpacedRep-universal.apk\n")
+
+        val appId = android.defaultConfig.applicationId ?: "com.spacedrep.app"
+        val verName = android.defaultConfig.versionName ?: "1.0.0"
+        val verCode = android.defaultConfig.versionCode ?: 1
+        val minSdkVal = android.defaultConfig.minSdk ?: 26
+        val releaseTag = "v$verName"
+        val publishedAt = Instant.now().toString()
+        val downloadUrl = "https://github.com/vedsmalve/spacedrep/releases/download/$releaseTag/SpacedRep-universal.apk"
+
+        val updateJson = """
+            {
+              "applicationId": "$appId",
+              "versionName": "$verName",
+              "versionCode": $verCode,
+              "releaseTag": "$releaseTag",
+              "apkAssetName": "SpacedRep-universal.apk",
+              "apkDownloadUrl": "$downloadUrl",
+              "sha256": "$sha256Hex",
+              "minimumSupportedSdk": $minSdkVal,
+              "releaseNotes": "SpacedRep $releaseTag stable release. See GitHub Releases for full changelog.",
+              "publishedAt": "$publishedAt",
+              "releaseChannel": "stable"
+            }
+        """.trimIndent() + "\n"
+
+        val metadataFile = File(outDir, "SpacedRep-update.json")
+        metadataFile.writeText(updateJson)
+
+        val isSigned = rootProject.file("keystore.properties").exists()
+        logger.lifecycle("Prepared GitHub Release assets in ${outDir.absolutePath} (releaseSigningConfigured=$isSigned)")
+    }
 }

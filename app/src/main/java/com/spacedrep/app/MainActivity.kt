@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.*
@@ -25,8 +26,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.*
@@ -41,6 +44,9 @@ import com.spacedrep.app.presentation.components.AddEditTopicSheet
 import com.spacedrep.app.presentation.components.ConfidenceRatingSheet
 import com.spacedrep.app.presentation.components.SortFilterSheet
 import com.spacedrep.app.presentation.components.SortMode
+import com.spacedrep.app.presentation.components.UpdateAvailableDialog
+import com.spacedrep.app.service.update.UpdateCheckResult
+import com.spacedrep.app.presentation.screens.about.AboutSupportScreen
 import com.spacedrep.app.presentation.screens.analytics.AnalyticsScreen
 import com.spacedrep.app.presentation.screens.calendar.CalendarScreen
 import com.spacedrep.app.presentation.screens.home.HomeScreen
@@ -69,6 +75,7 @@ sealed class Screen(val route: String, val title: String) {
     data object Terms : Screen("terms_conditions", "Terms and Conditions")
     data object DataPrivacyInfo : Screen("data_privacy_info", "Data & Privacy")
     data object OpenSourceLicenses : Screen("open_source_licenses", "Open-Source Licenses")
+    data object AboutSupport : Screen("about_support", "About & Support")
     data object Onboarding : Screen("onboarding", "Onboarding")
 }
 
@@ -80,7 +87,8 @@ class MainActivity : ComponentActivity() {
             topicRepository = app.topicRepository,
             settingsRepository = app.settingsRepository,
             appearanceRepository = app.appearanceRepository,
-            notificationSettingsRepository = app.notificationSettingsRepository
+            notificationSettingsRepository = app.notificationSettingsRepository,
+            updatePreferencesRepository = app.updatePreferencesRepository
         )
     }
 
@@ -123,6 +131,7 @@ fun SpacedRepAppRoot(
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 4 })
 
     LaunchedEffect(Unit) {
+        viewModel.checkForUpdates(appContext, manual = false)
         viewModel.userMessages.collect { msg ->
             snackbarHostState.showSnackbar(msg)
         }
@@ -141,7 +150,7 @@ fun SpacedRepAppRoot(
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = navBackStackEntry?.destination?.route
             val isPrimaryDestination = currentRoute == Screen.Home.route || currentRoute == null
-            val showNavChrome = isPrimaryDestination && hasCompletedOnboarding
+            val showNavChrome = isPrimaryDestination
 
             fun navigatePagerTab(pageIndex: Int) {
                 haptic()
@@ -164,7 +173,7 @@ fun SpacedRepAppRoot(
                 Box(modifier = contentModifier) {
                     NavHost(
                         navController = navController,
-                        startDestination = if (hasCompletedOnboarding) Screen.Home.route else Screen.Onboarding.route,
+                        startDestination = Screen.Home.route,
                         modifier = Modifier.fillMaxSize()
                     ) {
                         composable(Screen.Onboarding.route) {
@@ -193,13 +202,16 @@ fun SpacedRepAppRoot(
                         composable(Screen.Home.route) {
                             HorizontalPager(
                                 state = pagerState,
+                                beyondViewportPageCount = 3,
+                                key = { it },
                                 modifier = Modifier.fillMaxSize()
                             ) { page ->
                                 when (page) {
                                     0 -> HomeScreen(
                                         viewModel = viewModel,
                                         onNavigateToCalendar = { navController.navigate(Screen.Calendar.route) },
-                                        onNavigateToAnalytics = { navigatePagerTab(2) }
+                                        onNavigateToAnalytics = { navigatePagerTab(2) },
+                                        onNavigateToAboutSupport = { navController.navigate(Screen.AboutSupport.route) }
                                     )
                                     1 -> TasksScreen(
                                         viewModel = viewModel,
@@ -217,7 +229,8 @@ fun SpacedRepAppRoot(
                                         onNavigateToPrivacyPolicy = { navController.navigate(Screen.PrivacyPolicy.route) },
                                         onNavigateToTerms = { navController.navigate(Screen.Terms.route) },
                                         onNavigateToDataPrivacy = { navController.navigate(Screen.DataPrivacyInfo.route) },
-                                        onNavigateToLicenses = { navController.navigate(Screen.OpenSourceLicenses.route) }
+                                        onNavigateToLicenses = { navController.navigate(Screen.OpenSourceLicenses.route) },
+                                        onNavigateToAboutSupport = { navController.navigate(Screen.AboutSupport.route) }
                                     )
                                 }
                             }
@@ -267,6 +280,12 @@ fun SpacedRepAppRoot(
                         composable(Screen.OpenSourceLicenses.route) {
                             OpenSourceLicensesScreen(onBack = { navController.popBackStack() })
                         }
+
+                        composable(Screen.AboutSupport.route) {
+                            AboutSupportScreen(
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
                     }
 
                     SnackbarHost(
@@ -284,59 +303,61 @@ fun SpacedRepAppRoot(
                 }
             }
 
-            if (adaptive.useNavigationRail) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background)
-                ) {
-                    if (showNavChrome) {
-                        SpacedRepNavigationRail(
-                            currentPage = pagerState.currentPage,
-                            dueCount = dueTopics.size,
-                            isCompactHeight = adaptive.isCompactHeight,
-                            onSelectPage = ::navigatePagerTab
-                        )
-                    }
-
-                    // Consume Start inset only when NavigationRail already handled Start cutout/bars
-                    val paneModifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .let { mod ->
-                            if (showNavChrome) {
-                                mod.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
-                            } else mod
-                        }
-                    AppNavigationContent(paneModifier)
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background)
-                ) {
-                    // Consume Bottom navigation bar inset only when bottom NavigationBar is active
-                    val paneModifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .let { mod ->
-                            if (showNavChrome) {
-                                mod.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-                            } else mod
-                        }
-                    AppNavigationContent(paneModifier)
-
-                    AnimatedVisibility(
-                        visible = showNavChrome,
-                        enter = if (tokens.reducedAnimations) EnterTransition.None else expandVertically(),
-                        exit = if (tokens.reducedAnimations) ExitTransition.None else shrinkVertically()
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (adaptive.useNavigationRail) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
                     ) {
-                        SpacedRepBottomNavigationBar(
-                            currentPage = pagerState.currentPage,
-                            dueCount = dueTopics.size,
-                            onSelectPage = ::navigatePagerTab
-                        )
+                        if (showNavChrome) {
+                            SpacedRepNavigationRail(
+                                currentPageProvider = { pagerState.currentPage },
+                                dueCount = dueTopics.size,
+                                isCompactHeight = adaptive.isCompactHeight,
+                                onSelectPage = ::navigatePagerTab
+                            )
+                        }
+
+                        // Consume Start inset only when NavigationRail already handled Start cutout/bars
+                        val paneModifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .let { mod ->
+                                if (showNavChrome) {
+                                    mod.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+                                } else mod
+                            }
+                        AppNavigationContent(paneModifier)
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
+                    ) {
+                        // Consume Bottom navigation bar inset only when bottom NavigationBar is active
+                        val paneModifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .let { mod ->
+                                if (showNavChrome) {
+                                    mod.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                                } else mod
+                            }
+                        AppNavigationContent(paneModifier)
+
+                        AnimatedVisibility(
+                            visible = showNavChrome,
+                            enter = if (tokens.reducedAnimations) EnterTransition.None else expandVertically(),
+                            exit = if (tokens.reducedAnimations) ExitTransition.None else shrinkVertically()
+                        ) {
+                            SpacedRepBottomNavigationBar(
+                                currentPageProvider = { pagerState.currentPage },
+                                dueCount = dueTopics.size,
+                                onSelectPage = ::navigatePagerTab
+                            )
+                        }
                     }
                 }
             }
@@ -444,16 +465,32 @@ fun SpacedRepAppRoot(
                     }
                 )
             }
+
+            // In-App Update Notification Dialog
+            val updateResult by viewModel.updateCheckResult.collectAsState()
+            val updatePrefs by viewModel.updatePreferences.collectAsState()
+            val downloadState by viewModel.downloadState.collectAsState()
+            val availableUpdate = (updateResult as? UpdateCheckResult.UpdateAvailable)?.metadata
+            if (availableUpdate != null && availableUpdate.versionCode != updatePrefs.dismissedVersionCode) {
+                UpdateAvailableDialog(
+                    metadata = availableUpdate,
+                    downloadState = downloadState,
+                    onStartDownload = { viewModel.startUpdateDownload(appContext, availableUpdate) },
+                    onDismiss = { viewModel.dismissUpdateDialog(availableUpdate.versionCode) },
+                    onResetDownloadError = { viewModel.resetUpdateDownloadError() }
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun SpacedRepBottomNavigationBar(
-    currentPage: Int,
+    currentPageProvider: () -> Int,
     dueCount: Int,
     onSelectPage: (Int) -> Unit
 ) {
+    val currentPage = currentPageProvider()
     val itemColors = NavigationBarItemDefaults.colors(
         selectedIconColor = MaterialTheme.colorScheme.primary,
         selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -510,11 +547,12 @@ private fun SpacedRepBottomNavigationBar(
 
 @Composable
 private fun SpacedRepNavigationRail(
-    currentPage: Int,
+    currentPageProvider: () -> Int,
     dueCount: Int,
     isCompactHeight: Boolean,
     onSelectPage: (Int) -> Unit
 ) {
+    val currentPage = currentPageProvider()
     val itemColors = NavigationRailItemDefaults.colors(
         selectedIconColor = MaterialTheme.colorScheme.primary,
         selectedTextColor = MaterialTheme.colorScheme.primary,

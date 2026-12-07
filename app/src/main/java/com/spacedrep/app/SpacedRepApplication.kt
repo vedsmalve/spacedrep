@@ -13,6 +13,8 @@ import com.spacedrep.app.domain.repository.NotificationSettingsRepository
 import com.spacedrep.app.domain.repository.SettingsRepository
 import com.spacedrep.app.domain.repository.TopicRepository
 import com.spacedrep.app.service.notification.ReminderScheduler
+import com.spacedrep.app.service.update.UpdateCheckWorker
+import com.spacedrep.app.service.update.UpdatePreferencesRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -42,6 +44,10 @@ class SpacedRepApplication : Application() {
         NotificationPreferencesRepository(this)
     }
 
+    val updatePreferencesRepository: UpdatePreferencesRepository by lazy {
+        UpdatePreferencesRepository(this)
+    }
+
     override fun onCreate() {
         super.onCreate()
         CoroutineScope(Dispatchers.IO).launch {
@@ -69,6 +75,8 @@ class SpacedRepApplication : Application() {
                     prefs.edit().putBoolean("migrated_v4_prefs", true).apply()
                 }
                 ReminderScheduler.rescheduleAll(this@SpacedRepApplication)
+                val updatePrefs = updatePreferencesRepository.getPreferences()
+                UpdateCheckWorker.schedulePeriodicCheck(this@SpacedRepApplication, updatePrefs.autoCheckEnabled)
             } catch (_: Exception) {
                 // Prevent background init exceptions from impacting cold-start UI
             }

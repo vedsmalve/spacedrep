@@ -109,12 +109,13 @@ app/src/main/java/com/spacedrep/app/
 │   ├── components/          # Reusable Compose widgets (cards, pills, buttons)
 │   ├── screens/
 │   │   ├── onboarding/      # Onboarding carousel screen
-│   │   ├── tasks/           # Catalog of all topics & search
-│   │   ├── todo/            # Active study queue & confidence dialog
-│   │   ├── calendar/        # Monthly review calendar
-│   │   ├── settings/        # Profile, themes, algorithm settings
-│   │   └── premium/         # Premium entitlements & features
-│   └── MainActivity.kt      # Single Activity entry point
+│   │   ├── home/            # Home dashboard, streak, study load hero card & workload
+│   │   ├── tasks/           # Catalog of all topics, filters, search, edit & review
+│   │   ├── analytics/       # 52-week activity heatmap, recall stats, retention metrics
+│   │   ├── calendar/        # Monthly review calendar & scheduled revisions
+│   │   ├── settings/        # Themes, algorithm settings, notifications, backup & data
+│   │   └── about/           # About & Support screen, developer attribution, UPI config
+│   └── MainActivity.kt      # Single Activity entry point & SpacedRepSplashScreen
 │
 └── service/
     └── notification/        # WorkManager DailyReminderWorker & NotificationHelper

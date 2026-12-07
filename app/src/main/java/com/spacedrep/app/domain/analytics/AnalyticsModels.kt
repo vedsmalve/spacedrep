@@ -1,5 +1,6 @@
 package com.spacedrep.app.domain.analytics
 
+import androidx.compose.runtime.Immutable
 import java.time.LocalDate
 
 enum class AnalyticsTimeframe(val label: String, val days: Int?) {
@@ -12,6 +13,7 @@ enum class AnalyticsTimeframe(val label: String, val days: Int?) {
     ALL_TIME("All Time", null)
 }
 
+@Immutable
 data class DailyActivity(
     val date: LocalDate,
     val dateString: String, // yyyy-MM-dd
@@ -20,6 +22,7 @@ data class DailyActivity(
     val isFuture: Boolean = false
 )
 
+@Immutable
 data class RatingBreakdown(
     val ratingValue: Int,
     val name: String,
@@ -27,12 +30,14 @@ data class RatingBreakdown(
     val percentage: Double
 )
 
+@Immutable
 data class MasteryStageBreakdown(
     val stageName: String,
     val count: Int,
     val percentage: Double
 )
 
+@Immutable
 data class ProjectAnalytics(
     val projectName: String,
     val totalTopics: Int,
@@ -46,6 +51,7 @@ data class ProjectAnalytics(
     val masteryPercentage: Double
 )
 
+@Immutable
 data class ForecastDay(
     val date: LocalDate,
     val dayLabel: String, // "Mon", "Tue", etc.
@@ -53,6 +59,7 @@ data class ForecastDay(
     val scheduledCount: Int
 )
 
+@Immutable
 data class DailyTrendPoint(
     val date: LocalDate,
     val label: String, // e.g. "Nov 10" or "M"
@@ -61,6 +68,7 @@ data class DailyTrendPoint(
     val retentionPercent: Double
 )
 
+@Immutable
 data class StudyInsight(
     val title: String,
     val description: String,
@@ -74,6 +82,7 @@ enum class InsightCategory {
     TREND
 }
 
+@Immutable
 data class AnalyticsDashboardData(
     val timeframe: AnalyticsTimeframe = AnalyticsTimeframe.LAST_30_DAYS,
     val selectedProject: String? = null,

@@ -1,17 +1,22 @@
-# SpacedRep
+<div align="center">
+  <img src="website/public/favicon/favicon.svg" alt="SpacedRep Logo" width="96" height="96" />
+  <h1>SpacedRep</h1>
+  <p><strong>Remember more. Revise smarter. Learn for life.</strong></p>
 
-**Remember more. Revise smarter. Learn for life.**
+  [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+  [![Platform](https://img.shields.io/badge/Android-8.0%E2%80%9315%20(API%2026%E2%80%9335)-3DDC84.svg)](https://developer.android.com)
+  [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF.svg)](https://kotlinlang.org)
+  [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.12.01-4285F4.svg)](https://developer.android.com/jetpack/compose)
+  [![Scheduler](https://img.shields.io/badge/Algorithm-FSRS--6%20(21%20weights)-4F46E5.svg)](app/src/main/java/com/spacedrep/app/core/algorithm/FsrsEngine.kt)
+  [![Website](https://img.shields.io/badge/Website-spacedrep.pages.dev-646CFF.svg)](https://spacedrep.pages.dev/)
+  [![Access](https://img.shields.io/badge/Access-100%25%20Free%20%26%20Ad--Free-10B981.svg)](#project-philosophy)
+</div>
 
-[![Platform](https://img.shields.io/badge/Android-8.0%E2%80%9315%20(API%2026%E2%80%9335)-3DDC84.svg)](https://developer.android.com)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF.svg)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.12.01-4285F4.svg)](https://developer.android.com/jetpack/compose)
-[![Scheduler](https://img.shields.io/badge/Algorithm-FSRS--6%20(21%20weights)-4F46E5.svg)](app/src/main/java/com/spacedrep/app/core/algorithm/FsrsEngine.kt)
-[![Website](https://img.shields.io/badge/Website-React%20%2B%20TypeScript%20%2B%20Vite-646CFF.svg)](website/README.md)
-[![Access](https://img.shields.io/badge/Access-100%25%20Free%20%26%20Ad--Free-10B981.svg)](#project-philosophy)
+<br />
 
-SpacedRep is an independent, offline-first spaced-repetition and study-management Android application powered by the **FSRS-6 (Free Spaced Repetition Scheduler)** model, accompanied by a standalone product introduction [website](https://spacedrep.pages.dev/).
+SpacedRep is an independent, open-source, offline-first spaced-repetition and study-management Android application powered by the **FSRS-6 (Free Spaced Repetition Scheduler)** model, accompanied by a standalone product introduction and direct APK download website at **[spacedrep.pages.dev](https://spacedrep.pages.dev/)** ([`website/`](website/)).
 
-Learners often juggle scattered notes and revisit topics inconsistently—either cramming too early or forgetting critical concepts before an exam. SpacedRep organizes topics into projects, schedules each revision around memory stability and recall difficulty, visualizes genuine historical review consistency, and stays completely free without ads, paywalls, or developer cloud tracking.
+Learners often juggle scattered notes and revisit topics inconsistently—either cramming too early or forgetting critical concepts before an exam. SpacedRep organizes topics into projects, schedules each revision around memory stability and recall difficulty, visualizes genuine historical review consistency, supports direct verified APK updates, and stays completely free without ads, paywalls, or developer cloud tracking.
 
 ---
 
@@ -25,6 +30,7 @@ Learners often juggle scattered notes and revisit topics inconsistently—either
 - [Installation & Development](#installation--development)
 - [Privacy & Data Storage](#privacy--data-storage)
 - [Project Philosophy](#project-philosophy)
+- [Direct APK Download & In-App Updates](#direct-apk-download--in-app-updates)
 - [Developer Credits](#developer-credits)
 - [Contribution & Licence](#contribution--licence)
 - [Disclaimer](#disclaimer)
@@ -46,12 +52,15 @@ Every capability listed below is verified in the Kotlin/Compose Android implemen
 | Category | Implemented Capabilities | Key Files |
 | :--- | :--- | :--- |
 | **FSRS-6 Spaced Repetition** | 21-parameter FSRS-6 state machine (`NEW`, `LEARNING`, `REVIEW`, `RELEARNING`); 4 feedback ratings (`Relearn`, `Hard`, `Good`, `Easy`) with live interval previews; adjustable Target Retention ($80\%–95\%$) and Max Interval ($1–36,500\text{ days}$). | [`FsrsEngine.kt`](app/src/main/java/com/spacedrep/app/core/algorithm/FsrsEngine.kt), [`ConfidenceRatingSheet.kt`](app/src/main/java/com/spacedrep/app/presentation/components/ConfidenceRatingSheet.kt), [`FsrsSettingsScreen.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/settings/FsrsSettingsScreen.kt) |
-| **Retrospective Scheduling** | *"Date last revised"* selector on topic creation (`Today`, `Yesterday`, `1 Week Ago`, custom past calendar date disabling future dates, or `"Not revised yet"`); anchors initial stability/difficulty cleanly without creating fake review logs; locks once interactive reviews begin. | [`AddEditTopicSheet.kt`](app/src/main/java/com/spacedrep/app/presentation/components/AddEditTopicSheet.kt), [`TopicRepositoryImpl.kt`](app/src/main/java/com/spacedrep/app/data/repository/TopicRepositoryImpl.kt) |
-| **Topics, Projects & Calendar** | Topic CRUD with notes, search, sort & filter sheet, mastery stage pills (`All`, `Unseen`, `Learning`, `Developing`, `Mastered`), batch multi-select move/delete, project rename/delete cascade, quick reschedule chips, progress reset, swipeable 4-tab `HorizontalPager`, and monthly Calendar view. | [`HomeScreen.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/home/HomeScreen.kt), [`TasksScreen.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/tasks/TasksScreen.kt), [`CalendarScreen.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/calendar/CalendarScreen.kt) |
-| **Analytics & Activity Heatmap** | 7 timeframe filters (`Today` to `All Time`), per-project scope, 52-week heatmap built strictly from historical `review_logs` with authoritative `"Last active"` badge and daily tap inspection, 14-day trend, rating distribution, mastery stage bars, 7D/30D workload forecast, streaks/best weekday, study insights, and full Review History modal. | [`AnalyticsCalculator.kt`](app/src/main/java/com/spacedrep/app/domain/analytics/AnalyticsCalculator.kt), [`AnalyticsScreen.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/analytics/AnalyticsScreen.kt) |
+| **New Card & Immediate First Revision** | Newly added topics default to *"Not revised yet (Due today — Unseen)"* without artificial 3-day delays; clicking any new or due topic card directly triggers its first revision/study session; long-press and dedicated edit button for modifications. | [`AddEditTopicSheet.kt`](app/src/main/java/com/spacedrep/app/presentation/components/AddEditTopicSheet.kt), [`TasksScreen.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/tasks/TasksScreen.kt) |
+| **Retrospective Scheduling** | Optional *"Date last revised"* selector on topic creation (`Today`, `Yesterday`, `1 Week Ago`, custom past calendar date disabling future dates, or `"Not revised yet"`); anchors initial stability/difficulty cleanly without creating fake review logs; locks once interactive reviews begin. | [`AddEditTopicSheet.kt`](app/src/main/java/com/spacedrep/app/presentation/components/AddEditTopicSheet.kt), [`TopicRepositoryImpl.kt`](app/src/main/java/com/spacedrep/app/data/repository/TopicRepositoryImpl.kt) |
+| **Topics, Projects & Calendar** | Topic CRUD with notes, search, sort & filter sheet, mastery stage pills (`All`, `Unseen`, `Learning`, `Developing`, `Mastered`), batch multi-select move/delete, project rename/delete cascade, quick reschedule chips, progress reset, swipeable 4-tab `HorizontalPager` with `beyondViewportPageCount = 1`, and monthly Calendar view. | [`HomeScreen.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/home/HomeScreen.kt), [`TasksScreen.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/tasks/TasksScreen.kt), [`CalendarScreen.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/calendar/CalendarScreen.kt) |
+| **Analytics & Activity Heatmap** | 7 timeframe filters (`Today` to `All Time`), per-project scope, 52-week heatmap built strictly from historical `review_logs` on background thread with authoritative `"Last active"` badge and daily tap inspection, 14-day trend, rating distribution, mastery stage bars, 7D/30D workload forecast, streaks/best weekday, study insights, and full Review History modal. | [`AnalyticsCalculator.kt`](app/src/main/java/com/spacedrep/app/domain/analytics/AnalyticsCalculator.kt), [`AnalyticsScreen.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/analytics/AnalyticsScreen.kt) |
 | **Themes & Adaptive Layout** | 8 theme presets (`Productive`, `Minimal`, `Matrix`, `AMOLED`, `Ocean`, `Forest`, `Sunset`, `Material You`), System/Light/Dark modes, 8 accent swatches, 4 font scale tiers, `Comfortable`/`Compact` density, reduced motion, haptics, plus responsive `NavigationBar`/`NavigationRail`, two-pane tablets, foldable Book/Tabletop hinge avoidance, and 200% font support. | [`ThemeTokens.kt`](app/src/main/java/com/spacedrep/app/core/theme/ThemeTokens.kt), [`AdaptiveSpec.kt`](app/src/main/java/com/spacedrep/app/core/theme/AdaptiveSpec.kt), [`AppearanceSettingsScreen.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/settings/AppearanceSettingsScreen.kt) |
 | **Categorized Notifications** | Independent toggles, custom times (`AdaptiveTimePickerDialog`), importance, vibration, and per-topic custom overrides across Daily Summary, General Study, and Topic-Specific reminders; 6 sound choices (`Default`, `Soft bell`, `Gentle chime`, `Digital`, `Subtle notification`, `Silent`) backed by local `.wav` assets with live audio preview; reboot/timezone rescheduling via `ReminderBootReceiver` + `WorkManager`. | [`NotificationSettingsScreen.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/settings/NotificationSettingsScreen.kt), [`NotificationChannelHelper.kt`](app/src/main/java/com/spacedrep/app/service/notification/NotificationChannelHelper.kt), [`ReminderScheduler.kt`](app/src/main/java/com/spacedrep/app/service/notification/ReminderScheduler.kt) |
 | **Offline Storage & Backup** | Offline Room SQLite (`spacedrep.db`, v4) + DataStore preferences; portable v1/v2 `.json` export/import via Android Storage Access Framework (`CreateDocument`/`OpenDocument`) or text paste inside atomic validated Room transactions; one-tap complete local data deletion. | [`AppDatabase.kt`](app/src/main/java/com/spacedrep/app/data/local/AppDatabase.kt), [`SettingsScreen.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/settings/SettingsScreen.kt) |
+| **Direct APK & In-App Updater** | Direct universal APK distribution via GitHub Releases and [spacedrep.pages.dev](https://spacedrep.pages.dev/); throttled 24-hour startup + WorkManager update checks, manual check in Settings, SHA-256 checksum & package-ID verification, scoped `FileProvider`, and user-approved Android installer flow. | [`UpdateCheckWorker.kt`](app/src/main/java/com/spacedrep/app/service/update/UpdateCheckWorker.kt), [`ApkDownloaderAndVerifier.kt`](app/src/main/java/com/spacedrep/app/service/update/ApkDownloaderAndVerifier.kt), [`UpdateDialog.kt`](app/src/main/java/com/spacedrep/app/presentation/components/UpdateDialog.kt) |
+| **About & Voluntary Support** | Dedicated About & Support screen featuring creator attribution, contact & links, app version/build info, and voluntary peer-to-peer UPI creator tips (`spacedrep@upi`) with preset quick chips (₹49, ₹99, ₹199, ₹499), custom input validation, copy UPI ID, and interactive QR code toggle without paywalls, subscriptions, or feature gates. | [`AboutSupportScreen.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/about/AboutSupportScreen.kt), [`UpiConfig.kt`](app/src/main/java/com/spacedrep/app/presentation/screens/about/UpiConfig.kt), [`QrCodeEncoder.kt`](app/src/main/java/com/spacedrep/app/presentation/components/QrCodeEncoder.kt) |
 
 ---
 
@@ -185,23 +194,36 @@ See [`website/README.md`](website/README.md) for deployment steps when you are r
 - No advertisements.
 - No paid subscriptions.
 - No premium feature restrictions.
-- No donation requests.
+- No paywalls or compulsory fees.
+
+---
+
+## Direct APK Download & In-App Updates
+
+- **Official Website:** Download the latest signed universal APK from [https://spacedrep.pages.dev/](https://spacedrep.pages.dev/) or [GitHub Releases](https://github.com/vedsmalve/spacedrep/releases).
+- **In-App Update System:** SpacedRep checks `https://api.github.com/repos/vedsmalve/spacedrep/releases/latest` at most once every 24 hours (plus manual checks in `Settings -> App Updates`). Downloaded APKs are saved in app-private storage, verified against the release SHA-256 checksum and `com.spacedrep.app` package identity, and installed only after explicit user confirmation via Android's system package installer (`REQUEST_INSTALL_PACKAGES`). Note: `REQUEST_INSTALL_PACKAGES` is declared solely for direct APK updates and would require a separate Play Console compliance review if Google Play distribution is pursued later.
 
 ---
 
 ## Developer Credits
 
-- **Developed by Ved**
+- **Developer:** Ved
 - **Email:** [vedsmalve@yahoo.com](mailto:vedsmalve@yahoo.com)
-- **Made with Love in India.**
-- **Dedicated to all lifelong learners.**
+- **Official Website:** [https://spacedrep.pages.dev/](https://spacedrep.pages.dev/)
+- **GitHub Repository:** [https://github.com/vedsmalve/spacedrep](https://github.com/vedsmalve/spacedrep)
+- **Buy Me a Coffee (Website only):** [https://buymeacoffee.com/85g9ud6uzm](https://buymeacoffee.com/85g9ud6uzm)
+- **Voluntary UPI ID (Android App only):** `spacedrep@upi`
+- **Attribution:**
+  - Developed by Ved.
+  - Made with ❤️ in India.
+  - Dedicated to all lifelong learners.
 
 ---
 
 ## Contribution & Licence
 
-- **Contributions:** Once access is shared or opened to collaborators, please open an issue describing proposed improvements, avoid introducing third-party trackers or monetization, and verify `.\gradlew.bat test lint` (and `cd website && npm run build` for site changes) before submitting pull requests.
-- **Licence Status:** This repository currently has **no declared open-source licence** (no `LICENSE` file is included). Unless and until a licence file is explicitly added by the author, standard default copyright applies and third-party redistribution or derivative publication requires permission.
+- **Contributions:** Community contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md) before opening an issue or pull request. Verify `.\gradlew.bat testDebugUnitTest` (and `cd website && npm run build` for site changes).
+- **Licence:** SpacedRep is licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) for full terms, including copyright and patent grants.
 
 ---
 
@@ -221,4 +243,5 @@ SpacedRep is an independent educational Android application developed from origi
 - [TEST_REPORT.md](TEST_REPORT.md) — Unit, Lint & physical device test results
 - [RESPONSIVE_AUDIT.md](RESPONSIVE_AUDIT.md) — Multi-device & foldable display audit
 - [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) — Theme token & navigation architecture specs
-- [GOOGLE_PLAY_CHECKLIST.md](GOOGLE_PLAY_CHECKLIST.md) — Remaining pre-release steps for Google Play
+- [RELEASE_GUIDE.md](RELEASE_GUIDE.md) — Keystore setup, universal APK build, SHA-256 & GitHub Releases guide
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Community contribution guidelines & setup

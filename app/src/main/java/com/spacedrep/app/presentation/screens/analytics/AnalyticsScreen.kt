@@ -3,8 +3,8 @@ package com.spacedrep.app.presentation.screens.analytics
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,13 +22,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -475,36 +478,33 @@ fun OverviewMetricsGrid(data: AnalyticsDashboardData, targetRetentionPct: Int) {
         )
     )
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val cols = when {
-            maxWidth < 340.dp && adaptive.isExtremeFontScale -> 1
-            maxWidth >= 780.dp && !adaptive.isHighFontScale -> 4
-            else -> 2
-        }
+    val cols = when {
+        adaptive.windowWidthDp < 340.dp && adaptive.isExtremeFontScale -> 1
+        adaptive.windowWidthDp >= 780.dp && !adaptive.isHighFontScale -> 4
+        else -> 2
+    }
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            specs.chunked(cols).forEach { rowItems ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    rowItems.forEach { s ->
-                        MetricStatCard(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            title = s.title,
-                            value = s.value,
-                            subtitle = s.subtitle,
-                            icon = s.icon,
-                            accentColor = s.accent
-                        )
-                    }
-                    repeat(cols - rowItems.size) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        specs.chunked(cols).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                rowItems.forEach { s ->
+                    MetricStatCard(
+                        modifier = Modifier.weight(1f),
+                        title = s.title,
+                        value = s.value,
+                        subtitle = s.subtitle,
+                        icon = s.icon,
+                        accentColor = s.accent
+                    )
+                }
+                repeat(cols - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -789,37 +789,64 @@ fun ActivityHeatmapCard(
                         .nestedScroll(consumeHorizontalOverscroll)
                         .horizontalScroll(scrollState)
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        columns.forEach { colDays ->
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                colDays.forEach { day ->
-                                    val cellColor = when {
-                                        day.isFuture -> Color.Transparent
-                                        else -> tokens.heatmapColors[day.intensity.coerceIn(0, 4)]
-                                    }
+                    val gapDp = 4.dp
+                    val colCount = columns.size.coerceAtLeast(1)
+                    val totalWidthDp = cellSize * colCount + gapDp * (colCount - 1).coerceAtLeast(0)
+                    val totalHeightDp = cellSize * 7 + gapDp * 6
+                    val futureBorderColor = tokens.palette.border.copy(alpha = 0.35f)
+                    val heatmapColors = tokens.heatmapColors
 
-                                    val borderModifier = if (day.isFuture) {
-                                        Modifier.border(
-                                            0.5.dp,
-                                            tokens.palette.border.copy(alpha = 0.35f),
-                                            RoundedCornerShape(3.dp)
-                                        )
-                                    } else Modifier
-
-                                    Box(
-                                        modifier = Modifier
-                                            .size(cellSize)
-                                            .clip(RoundedCornerShape(3.dp))
-                                            .then(borderModifier)
-                                            .background(cellColor)
-                                            .clickable(enabled = !day.isFuture) { onSelectDay(day) }
-                                            .semantics {
-                                                contentDescription = if (day.isFuture) {
-                                                    "Future date ${day.dateString}"
-                                                } else {
-                                                    "${day.dateString}: ${day.reviewCount} reviews"
-                                                }
+                    Canvas(
+                        modifier = Modifier
+                            .width(totalWidthDp)
+                            .height(totalHeightDp)
+                            .pointerInput(columns, cellSize, gapDp) {
+                                detectTapGestures { offset ->
+                                    val cellPx = cellSize.toPx()
+                                    val gapPx = gapDp.toPx()
+                                    val stepPx = cellPx + gapPx
+                                    val colIdx = (offset.x / stepPx).toInt()
+                                    val rowIdx = (offset.y / stepPx).toInt()
+                                    if (colIdx in columns.indices) {
+                                        val colDays = columns[colIdx]
+                                        if (rowIdx in colDays.indices) {
+                                            val tappedDay = colDays[rowIdx]
+                                            if (!tappedDay.isFuture) {
+                                                onSelectDay(tappedDay)
                                             }
+                                        }
+                                    }
+                                }
+                            }
+                            .semantics {
+                                contentDescription = "Study Activity Heatmap across ${heatmapDays.size} days"
+                            }
+                    ) {
+                        val cellPx = cellSize.toPx()
+                        val gapPx = gapDp.toPx()
+                        val cornerPx = 3.dp.toPx()
+                        val borderStrokePx = 0.5.dp.toPx()
+                        val stepPx = cellPx + gapPx
+
+                        columns.forEachIndexed { colIdx, colDays ->
+                            val x = colIdx * stepPx
+                            colDays.forEachIndexed { rowIdx, day ->
+                                val y = rowIdx * stepPx
+                                if (day.isFuture) {
+                                    drawRoundRect(
+                                        color = futureBorderColor,
+                                        topLeft = Offset(x, y),
+                                        size = Size(cellPx, cellPx),
+                                        cornerRadius = CornerRadius(cornerPx, cornerPx),
+                                        style = Stroke(width = borderStrokePx)
+                                    )
+                                } else {
+                                    val cellColor = heatmapColors[day.intensity.coerceIn(0, 4)]
+                                    drawRoundRect(
+                                        color = cellColor,
+                                        topLeft = Offset(x, y),
+                                        size = Size(cellPx, cellPx),
+                                        cornerRadius = CornerRadius(cornerPx, cornerPx)
                                     )
                                 }
                             }

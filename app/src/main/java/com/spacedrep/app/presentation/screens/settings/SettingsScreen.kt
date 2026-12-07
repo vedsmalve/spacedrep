@@ -37,8 +37,10 @@ import com.spacedrep.app.presentation.TasksViewModel
 import com.spacedrep.app.presentation.components.*
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.text.DateFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -51,12 +53,15 @@ fun SettingsScreen(
     onNavigateToPrivacyPolicy: () -> Unit = {},
     onNavigateToTerms: () -> Unit = {},
     onNavigateToDataPrivacy: () -> Unit = {},
-    onNavigateToLicenses: () -> Unit = {}
+    onNavigateToLicenses: () -> Unit = {},
+    onNavigateToAboutSupport: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsState()
     val appearance by viewModel.appearanceSettings.collectAsState()
     val notifSettings by viewModel.notificationSettings.collectAsState()
+    val updatePrefs by viewModel.updatePreferences.collectAsState()
+    val isCheckingUpdates by viewModel.isCheckingForUpdates.collectAsState()
     val tokens = LocalSpacedRepTokens.current
     val adaptive = LocalSpacedRepAdaptiveInfo.current
     val haptic = rememberHapticTrigger()
@@ -103,17 +108,7 @@ fun SettingsScreen(
         }
     }
 
-    fun openDeveloperEmail() {
-        val intent = Intent(Intent.ACTION_SENDTO).apply {
-            data = Uri.parse("mailto:vedsmalve@yahoo.com")
-            putExtra(Intent.EXTRA_SUBJECT, "SpacedRep Feedback / Inquiry (v${BuildConfig.VERSION_NAME})")
-        }
-        try {
-            context.startActivity(Intent.createChooser(intent, "Contact Developer"))
-        } catch (_: Exception) {
-            Toast.makeText(context, "Email: vedsmalve@yahoo.com", Toast.LENGTH_LONG).show()
-        }
-    }
+
 
     val activeNotifSummary = buildList {
         if (notifSettings.dailySummary.enabled) add("Daily")
@@ -364,11 +359,122 @@ fun SettingsScreen(
                 )
                 HorizontalDivider(color = tokens.palette.border, modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsNavigationRow(
-                    icon = Icons.Rounded.Email,
-                    title = "Contact Developer",
-                    subtitle = "vedsmalve@yahoo.com",
-                    onClick = { openDeveloperEmail() }
+                    icon = Icons.Rounded.VolunteerActivism,
+                    title = "About & Support",
+                    subtitle = "App information, developer links & voluntary creator support",
+                    onClick = onNavigateToAboutSupport
                 )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(tokens.sectionSpacing + 4.dp))
+
+        SettingsGroupHeader(title = "App Updates (Direct APK)")
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(tokens.cardCornerRadius),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, tokens.palette.border),
+            shadowElevation = tokens.cardElevation
+        ) {
+            Column(modifier = Modifier.padding(tokens.cardPadding)) {
+                val lastCheckedLabel = remember(updatePrefs.lastCheckTimestamp) {
+                    if (updatePrefs.lastCheckTimestamp <= 0L) "Never checked"
+                    else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                        .format(Date(updatePrefs.lastCheckTimestamp))
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Installed: v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Text(
+                            text = "Last checked: $lastCheckedLabel",
+                            style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            haptic()
+                            viewModel.checkForUpdates(context.applicationContext, manual = true)
+                        },
+                        enabled = !isCheckingUpdates,
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        if (isCheckingUpdates) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Text("Check", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = tokens.palette.border, modifier = Modifier.padding(vertical = 12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Automatic Update Checks", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        Text("Check GitHub Releases once every 24 hours", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    }
+                    Switch(
+                        checked = updatePrefs.autoCheckEnabled,
+                        onCheckedChange = {
+                            haptic()
+                            viewModel.setAutoUpdateCheck(context.applicationContext, it)
+                        }
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Auto-Download Updates", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        Text("Verify APK in background (install still requires approval)", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    }
+                    Switch(
+                        checked = updatePrefs.autoDownloadEnabled,
+                        onCheckedChange = {
+                            haptic()
+                            viewModel.setAutoUpdateDownload(it)
+                        }
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Wi-Fi Only Downloads", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        Text("Avoid mobile data charges when downloading APKs", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                    }
+                    Switch(
+                        checked = updatePrefs.wifiOnlyDownload,
+                        onCheckedChange = {
+                            haptic()
+                            viewModel.setWifiOnlyUpdateDownload(it)
+                        }
+                    )
+                }
             }
         }
 
@@ -409,95 +515,6 @@ fun SettingsScreen(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-
-        HorizontalDivider(color = tokens.palette.border)
-        Spacer(modifier = Modifier.height(18.dp))
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(tokens.cardCornerRadius),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-            border = BorderStroke(1.dp, tokens.palette.border)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Developed by Ved",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    ),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "vedsmalve@yahoo.com",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium,
-                        textDecoration = TextDecoration.Underline
-                    ),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable { openDeveloperEmail() }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                        .semantics {
-                            contentDescription = "Send email to developer at vedsmalve at yahoo dot com"
-                        }
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Made with Love in India",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "Dedicated to all lifelong learners.",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "Privacy Policy",
-                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.primary),
-                        modifier = Modifier
-                            .clickable { onNavigateToPrivacyPolicy() }
-                            .padding(horizontal = 6.dp, vertical = 4.dp)
-                    )
-                    Text(
-                        text = "Terms",
-                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.primary),
-                        modifier = Modifier
-                            .clickable { onNavigateToTerms() }
-                            .padding(horizontal = 6.dp, vertical = 4.dp)
-                    )
-                    Text(
-                        text = "Licenses",
-                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.primary),
-                        modifier = Modifier
-                            .clickable { onNavigateToLicenses() }
-                            .padding(horizontal = 6.dp, vertical = 4.dp)
-                    )
-                }
-            }
-        }
     }
 
     Scaffold(

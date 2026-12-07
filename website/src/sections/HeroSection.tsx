@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowDown, Layers, ShieldCheck, Smartphone } from 'lucide-react';
+import { ArrowDown, Download, Layers, ShieldCheck, Smartphone } from 'lucide-react';
 import { DeviceFrame } from '../components/DeviceFrame';
 import { SpacedRepLogoMark } from '../assets/SpacedRepLogo';
 
@@ -35,23 +35,24 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onScrollToSection }) =
               through structured revision and spaced repetition.
             </p>
 
-            {/* Primary Actions (No fake store links) */}
+            {/* Primary Actions */}
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <button
                 type="button"
-                onClick={() => onScrollToSection('features')}
+                onClick={() => onScrollToSection('download')}
                 className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition-all hover:bg-indigo-700 active:scale-[0.99] dark:bg-indigo-500 dark:shadow-indigo-500/25 dark:hover:bg-indigo-400"
               >
-                Explore Features
-                <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Download SpacedRep for Android
               </button>
 
               <button
                 type="button"
-                onClick={() => onScrollToSection('showcase')}
+                onClick={() => onScrollToSection('features')}
                 className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-800 shadow-xs transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
               >
-                Inspect App Screens
+                Explore Features
+                <ArrowDown className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 

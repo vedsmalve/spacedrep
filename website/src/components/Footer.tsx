@@ -29,7 +29,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateRoute }) => {
               the FSRS-6 scheduling algorithm.
             </p>
             <p className="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400">
-              No advertisements &middot; No paid subscriptions &middot; No premium gates &middot; No donation prompts
+              No advertisements &middot; No paid subscriptions &middot; No premium gates &middot; 100% Free
             </p>
           </div>
 
@@ -92,6 +92,16 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateRoute }) => {
               </li>
               <li>
                 <a
+                  href="https://buymeacoffee.com/85g9ud6uzm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-8 items-center gap-1.5 font-medium text-amber-600 hover:underline dark:text-amber-400"
+                >
+                  ☕ Support via Buy Me a Coffee
+                </a>
+              </li>
+              <li>
+                <a
                   href="mailto:vedsmalve@yahoo.com"
                   className="inline-flex min-h-8 items-center gap-1.5 font-medium text-indigo-600 hover:underline dark:text-sky-400"
                 >
@@ -104,7 +114,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateRoute }) => {
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center dark:border-slate-800 dark:text-slate-400">
-          <p>Developed by Ved &middot; Made with Love in India &middot; Dedicated to all lifelong learners.</p>
+          <p>Developed by Ved &middot; Made with ❤️ in India &middot; Dedicated to all lifelong learners.</p>
           <p>Effective Date: November 10, 2026 &middot; Offline-first &middot; Zero ads or tracking.</p>
         </div>
       </div>

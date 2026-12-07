@@ -1,9 +1,11 @@
 package com.spacedrep.app.domain.model
 
+import androidx.compose.runtime.Immutable
 import com.spacedrep.app.core.algorithm.MasteryLevel
 import com.spacedrep.app.core.algorithm.State
 import com.spacedrep.app.data.local.entity.TopicEntity
 
+@Immutable
 data class Topic(
     val id: String,
     val name: String,
