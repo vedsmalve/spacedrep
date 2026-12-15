@@ -75,14 +75,14 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
           'Long-press to select multiple topics for fast batch project reassignment or cleanup, plus rename or delete entire project groups cleanly.',
       },
       {
-        title: 'Swipe Pager & Review Calendar',
+        title: 'Swipe Pager, Widgets & Calendar',
         description:
-          'Glide across Home, Topics, Analytics, and Settings via HorizontalPager and jump into the dedicated monthly Calendar view from the top bar.',
+          'Glide across Home, Topics, Analytics, and Settings via HorizontalPager, jump into the monthly Calendar, or pin the Due Reviews Home Screen Widget.',
       },
       {
-        title: 'Adaptive Multi-Device Layout',
+        title: '32 Languages & Adaptive Multi-Device',
         description:
-          'Automatically switches between portrait bottom bar and NavigationRail, adapts to two-pane tablets, and avoids foldable Book & Tabletop hinges.',
+          'Study in 22 Indian Scheduled + 10 International languages (with RTL support), plus adaptive NavigationRail, two-pane tablets, and foldable hinge awareness.',
       },
     ],
   },
@@ -110,9 +110,9 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
           'Preview upcoming daily revision spikes ahead of exams using your topics’ actual scheduled review dates.',
       },
       {
-        title: 'Streaks, Insights & Review History',
+        title: '19 Insights, Forgetting Curve & History',
         description:
-          'Monitor current and longest streaks, best study weekday, automated leech/retention observations, and full per-topic or global chronological review logs.',
+          'Inspect Challenging Topics Radar, empirical Forgetting Curve, Interval Horizon, Time-of-Day Recall Accuracy, Overdue Debt aging, Session Depth, and full review logs.',
       },
     ],
   },

@@ -19,7 +19,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onScrollToSection }) =
           <div className="lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-indigo-700 shadow-xs backdrop-blur-xs dark:border-indigo-500/30 dark:bg-slate-900/80 dark:text-sky-300">
               <SpacedRepLogoMark size={18} />
-              <span>SpacedRep for Android &middot; FSRS-6 &middot; 100% Free &amp; Offline</span>
+              <span>SpacedRep v1.2 &middot; FSRS-6 &middot; 32 Languages &middot; 100% Free</span>
             </div>
 
             <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl lg:leading-[1.08] dark:text-white">

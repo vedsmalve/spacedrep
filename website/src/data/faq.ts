@@ -27,7 +27,13 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'is-it-free',
     question: 'Is SpacedRep completely free?',
     answer:
-      'Yes. SpacedRep contains no advertisements, no paid subscriptions, no locked pro themes or analytics, no in-app purchases, and no donation or payment flows. All features are accessible to every student and lifelong learner.',
+      'Yes. SpacedRep contains no advertisements, no paid subscriptions, no locked pro themes or analytics, and no feature restrictions. All 32 languages, 19 analytics views, widgets, and backup tools are free for every learner.',
+  },
+  {
+    id: 'languages-widgets',
+    question: 'Which languages and launcher widgets are supported?',
+    answer:
+      'SpacedRep v1.2.0 supports 32 languages—all 22 Indian Scheduled Languages plus 10 International languages (including RTL mirroring for Arabic, Urdu, Kashmiri, and Sindhi)—and includes a resizable Home Screen Due Reviews Widget with per-project breakdowns.',
   },
   {
     id: 'internet-required',
