@@ -69,17 +69,19 @@ Every capability listed below is verified in the Kotlin/Compose Android implemen
 
 ## Screenshots & Previews
 
-Genuine application captures verified on physical Android hardware (**OnePlus Nord CE `EB2101`, Android 13**) and Jetpack Compose adaptive configuration captures:
+Explore the latest **SpacedRep v1.2.0** interface across **Phone**, **Tablet**, and **Foldable** form factors (also available interactively at **[spacedrep.pages.dev/#showcase](https://spacedrep.pages.dev/#showcase)**):
 
-| Home (Phone Portrait Dark) | Review Calendar (Phone Light) | Topic Sheet + Live IME |
+| Home Dashboard (Phone) | FSRS-6 Recall Ratings (Phone) | Topics & Retrospective Dating (Phone) |
 | :---: | :---: | :---: |
-| ![SpacedRep Home Portrait](screenshots/responsive/device_01_initial_portrait.png) | ![SpacedRep Calendar Light](screenshots/responsive/device_08_light_portrait_calendar.png) | ![Add Topic Sheet with Keyboard](screenshots/responsive/device_06_topics_ime_portrait.png) |
+| ![Home Study Dashboard](https://spacedrep.pages.dev/screenshots/phone/01_home_dashboard.webp) | ![FSRS-6 Recall Ratings](https://spacedrep.pages.dev/screenshots/phone/02_review_workflow.webp) | ![Topics and Projects](https://spacedrep.pages.dev/screenshots/phone/03_topics_projects.webp) |
 
-| Analytics & 52-Week Heatmap (Two-Pane) | Appearance & 8 Theme Presets | Foldable Book Posture (Hinge-Aware) |
+| 52-Week Heatmap & 19 Analytics (Phone) | 32 Languages & RTL (Phone) | Home Widget & User Guide (Phone) |
 | :---: | :---: | :---: |
-| ![Analytics Dashboard](screenshots/responsive/07_expanded_980x740_analytics_twopane.png) | ![Appearance Themes](screenshots/responsive/08_expanded_980x740_appearance_twopane.png) | ![Foldable Book Layout](screenshots/responsive/09_foldable_book_760x840_home.png) |
+| ![Analytics & Heatmap](https://spacedrep.pages.dev/screenshots/phone/04_analytics_heatmap.webp) | ![32 Languages Picker](https://spacedrep.pages.dev/screenshots/phone/05_multilingual_rtl.webp) | ![Home Widget and Guide](https://spacedrep.pages.dev/screenshots/phone/06_widget_help_free.webp) |
 
-Additional verified captures across landscape orientations, camera cutout insets, gestural navigation, compact landscape time-input pickers, and `320dp` at `200%` font scale are stored in [`screenshots/responsive/`](screenshots/responsive/).
+| Adaptive Two-Pane Tablet (`2560 × 1600`) | Foldable Dual-Pane (`1840 × 2208`) |
+| :---: | :---: |
+| ![Tablet Home & Ratings](https://spacedrep.pages.dev/screenshots/tablet/02_review_workflow.webp) | ![Foldable Home Dashboard](https://spacedrep.pages.dev/screenshots/foldable/01_home_dashboard.webp) |
 
 ---
 
@@ -115,16 +117,17 @@ SpacedRep/
 │   │   └── androidTest/               # Migration, UI & multi-size/foldable instrumentation tests
 │   ├── build.gradle.kts
 │   └── proguard-rules.pro             # R8 rules & production log stripping
-├── docs/legal/                        # Final static HTML legal hub, privacy policy & terms
+├── .github/                           # CI workflow, FUNDING.yml, issue & PR templates
 ├── gradle/wrapper/                    # Gradle 8.12 wrapper
-├── marketing/play-store-screenshots/  # Verified phone, tablet, and foldable marketing captures
-├── screenshots/responsive/            # Verified application captures across screen classes
 ├── .gitignore
+├── CODE_OF_CONDUCT.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── SECURITY.md
 ├── keystore.properties.example        # Safe upload keystore configuration template
 ├── local.properties.example           # Safe Android SDK path template
 ├── build.gradle.kts
-├── settings.gradle.kts
-└── *.md                               # Architecture, schema, test, security & responsive docs
+└── settings.gradle.kts
 ```
 
 ---
@@ -166,7 +169,7 @@ adb install -r app\build\outputs\apk\debug\SpacedRep-debug.apk
 - **Offline-First Local Storage:** Topics, historical review logs, notes, and FSRS metrics are stored locally inside Android's private sandbox database (`spacedrep.db`), while theme and notification settings reside in Jetpack DataStore and local SharedPreferences (`spacedrep_prefs.xml`).
 - **No Developer Cloud Servers or Ads:** SpacedRep does not use user accounts, ad SDKs, crash telemetry harvesting study notes, or remote sync servers. Network manifest configuration sets `cleartextTrafficPermitted="false"` ([`network_security_config.xml`](app/src/main/res/xml/network_security_config.xml)).
 - **Android Auto Backup & Manual Exports:** OS backup rules ([`backup_rules.xml`](app/src/main/res/xml/backup_rules.xml), [`data_extraction_rules.xml`](app/src/main/res/xml/data_extraction_rules.xml)) explicitly scope backups to `spacedrep.db`, `spacedrep_prefs.xml`, and `datastore`. Manual `.json` exports generated via Android's document picker are unencrypted portable text files managed by the user.
-- **Public & Website Legal Disclosures:** [`docs/legal/`](docs/legal/index.html) and the website legal views (`/privacy`, `/terms`) provide finalized, deployment-ready disclosures (`Effective Date: November 10, 2026`) ready to be served over HTTPS for Google Play Console compliance.
+- **Public & Website Legal Disclosures:** Finalized Privacy Policy and Terms & Conditions (`Effective Date: November 10, 2026`) are available inside the app (`Settings -> Privacy & Legal`) and on the official website at [spacedrep.pages.dev/privacy](https://spacedrep.pages.dev/privacy) and [spacedrep.pages.dev/terms](https://spacedrep.pages.dev/terms).
 
 ---
 
@@ -221,18 +224,6 @@ SpacedRep is **100% free** and contains no advertisements, subscriptions, paywal
 ## Disclaimer
 
 SpacedRep is an independent educational Android application developed from original code and design assets and is not affiliated with, endorsed by, or connected to other spaced-repetition applications. Review intervals computed via the FSRS-6 model serve as a study-planning aid and do not guarantee academic performance or examination outcomes.
-
----
-
-### Additional Documentation
-
-- [ARCHITECTURE.md](ARCHITECTURE.md) — Layered clean architecture & ViewModel reactive flows
-- [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) — Room v4 SQLite schema & migration specs
-- [SCHEDULING_ALGORITHM.md](SCHEDULING_ALGORITHM.md) — FSRS-6 equations & weight documentation
-- [SECURITY_AUDIT_REPORT.md](SECURITY_AUDIT_REPORT.md) — OWASP MASVS security verification report
-- [DATA_INVENTORY.md](DATA_INVENTORY.md) — Data & permission inventory for store compliance
-- [TEST_REPORT.md](TEST_REPORT.md) — Unit, Lint & physical device test results
-- [RESPONSIVE_AUDIT.md](RESPONSIVE_AUDIT.md) — Multi-device & foldable display audit
 - [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) — Theme token & navigation architecture specs
 - [RELEASE_GUIDE.md](RELEASE_GUIDE.md) — Keystore setup, universal APK build, SHA-256 & GitHub Releases guide
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Community contribution guidelines & setup

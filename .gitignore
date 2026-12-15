@@ -35,21 +35,46 @@ google-services.json
 *.sqlite3
 *spacedrep*backup*.json
 
-# Standalone Website (hosted/deployed separately via Cloudflare Pages)
+# Standalone Website, Marketing Assets & Maintainer Release Docs
 website/
-marketing/screenshot-generator/node_modules/
-marketing/raw-captures/
+marketing/
+play-store-assets/
+screenshots/
+docs/
+RELEASE_NOTES*.md
+RELEASE_GUIDE.md
 npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Temporary Reverse-Engineering & Scratch Artifacts (Pre-implementation analysis)
+# Maintainer Internal Audits, Specs & Helper Scripts
+ANALYTICS_SPECIFICATION.md
+ARCHITECTURE.md
+DATABASE_SCHEMA.md
+DATA_INVENTORY.md
+DESIGN_SYSTEM.md
+FEATURE_INVENTORY.md
+FEATURE_PARITY_MATRIX.md
+GOOGLE_PLAY_CHECKLIST.md
+IMPLEMENTATION_PLAN.md
+INVESTIGATION_LIMITATIONS.md
+MASTER_AUDIT.md
+REPAIR_AUDIT.md
+RESPONSIVE_AUDIT.md
+SCHEDULING_ALGORITHM.md
+SCREEN_MAP.md
+SECURITY_AUDIT_REPORT.md
+TECH_STACK_ANALYSIS.md
+TEST_REPORT.md
+USER_WORKFLOWS.md
 analysis/
-
-# Corrupted legacy screenshot dumps at root; keep verified screenshots/responsive/
-/screenshots/*.png
-!/screenshots/responsive/
-!/screenshots/responsive/*.png
+prompt_*.md
+string_inventory.json
+ui_strings.txt
+en_master.json
+/*.py
+/*.mjs
+*.bak
 
 # IDE & OS Metadata
 .idea/
