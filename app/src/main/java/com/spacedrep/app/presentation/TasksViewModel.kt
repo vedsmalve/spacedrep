@@ -4,11 +4,17 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.spacedrep.app.R
 import com.spacedrep.app.core.algorithm.MasteryLevel
 import com.spacedrep.app.core.algorithm.Rating
 import com.spacedrep.app.data.local.dao.CalendarDayCount
 import com.spacedrep.app.data.local.entity.ReviewLogEntity
+import com.spacedrep.app.data.preferences.LanguagePreferences
+import com.spacedrep.app.data.preferences.LanguageRepository
+import com.spacedrep.app.data.preferences.OnboardingTourPreferences
+import com.spacedrep.app.data.preferences.OnboardingTourRepository
 import com.spacedrep.app.domain.analytics.AnalyticsCalculator
+import com.spacedrep.app.presentation.localization.labelResId
 import com.spacedrep.app.domain.analytics.AnalyticsDashboardData
 import com.spacedrep.app.domain.analytics.AnalyticsTimeframe
 import com.spacedrep.app.domain.model.AccentColorOption
@@ -38,9 +44,13 @@ import com.spacedrep.app.service.update.UpdateChecker
 import com.spacedrep.app.service.update.UpdateMetadata
 import com.spacedrep.app.service.update.UpdatePreferences
 import com.spacedrep.app.service.update.UpdatePreferencesRepository
+import com.spacedrep.app.service.widget.SpacedRepWidgetUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 data class ProjectMasteryStats(
     val totalCount: Int = 0,
@@ -58,14 +68,29 @@ class TasksViewModel(
     private val settingsRepository: SettingsRepository,
     private val appearanceRepository: AppearanceRepository? = null,
     private val notificationSettingsRepository: NotificationSettingsRepository? = null,
-    private val updatePreferencesRepository: UpdatePreferencesRepository? = null
+    private val updatePreferencesRepository: UpdatePreferencesRepository? = null,
+    private val languageRepository: LanguageRepository? = null,
+    private val onboardingTourRepository: OnboardingTourRepository? = null
 ) : ViewModel() {
 
     // Filter states
     val searchQuery = MutableStateFlow("")
     val selectedProjectFilter = MutableStateFlow<String?>(null)
+    val onlyDueTopicsFilter = MutableStateFlow(false)
+    val onlyUncategorizedFilter = MutableStateFlow(false)
     val selectedStatusFilter = MutableStateFlow<MasteryLevel?>(null)
     val selectedSortMode = MutableStateFlow(SortMode.DUE_DATE)
+
+    // Localization & Guided Tour state
+    private val fallbackLanguagePrefs = MutableStateFlow(LanguagePreferences(hasCompletedLanguageSelection = true))
+    val languagePreferences: StateFlow<LanguagePreferences> = (languageRepository?.preferencesFlow ?: fallbackLanguagePrefs)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), fallbackLanguagePrefs.value)
+
+    private val fallbackTourPrefs = MutableStateFlow(OnboardingTourPreferences(hasCompletedOrSkippedTour = true, initialized = true))
+    val tourPreferences: StateFlow<OnboardingTourPreferences> = (onboardingTourRepository?.tourPreferencesFlow ?: fallbackTourPrefs)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), fallbackTourPrefs.value)
+
+    val isTourReplayActive = MutableStateFlow(false)
 
     // Selection mode for batch operations
     val selectedTopicIds = MutableStateFlow<Set<String>>(emptySet())
@@ -126,8 +151,8 @@ class TasksViewModel(
                 _updateCheckResult.value = result
                 if (manual) {
                     when (result) {
-                        is UpdateCheckResult.UpToDate -> userMessages.tryEmit("You're on the latest version of SpacedRep.")
-                        is UpdateCheckResult.NoReleasePublished -> userMessages.tryEmit("No stable GitHub Release published yet.")
+                        is UpdateCheckResult.UpToDate -> userMessages.tryEmit(appContext.getString(R.string.msg_latest_version))
+                        is UpdateCheckResult.NoReleasePublished -> userMessages.tryEmit(appContext.getString(R.string.msg_no_release))
                         is UpdateCheckResult.RateLimited -> userMessages.tryEmit(result.message)
                         is UpdateCheckResult.NetworkError -> userMessages.tryEmit(result.message)
                         is UpdateCheckResult.InvalidMetadata -> userMessages.tryEmit(result.message)
@@ -238,12 +263,34 @@ class TasksViewModel(
         searchQuery,
         selectedProjectFilter,
         selectedStatusFilter,
-        selectedSortMode
-    ) { topics, query, project, status, sort ->
+        selectedSortMode,
+        onlyDueTopicsFilter,
+        onlyUncategorizedFilter
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        val topics = values[0] as List<Topic>
+        val query = values[1] as String
+        val project = values[2] as String?
+        val status = values[3] as MasteryLevel?
+        val sort = values[4] as SortMode
+        val onlyDue = values[5] as Boolean
+        val onlyUncategorized = values[6] as Boolean
+
         var list = topics
 
-        if (project != null) {
+        if (onlyUncategorized) {
+            list = list.filter { it.project.isNullOrBlank() }
+        } else if (project != null) {
             list = list.filter { it.project == project }
+        }
+
+        if (onlyDue) {
+            val zone = ZoneId.systemDefault()
+            val todayLocal = LocalDate.now(zone)
+            list = list.filter { topic ->
+                val dueLocal = Instant.ofEpochMilli(topic.nextPracticeDate).atZone(zone).toLocalDate()
+                !dueLocal.isAfter(todayLocal)
+            }
         }
 
         if (status != null) {
@@ -278,6 +325,61 @@ class TasksViewModel(
     }.flowOn(Dispatchers.Default)
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    // Localization & Guided Tour actions
+    fun selectLanguage(tag: String, applyToAppCompat: Boolean = true) {
+        viewModelScope.launch {
+            languageRepository?.selectLanguage(tag, applyToAppCompat = applyToAppCompat)
+                ?: run {
+                    fallbackLanguagePrefs.value = LanguagePreferences(
+                        selectedLanguageTag = tag,
+                        hasCompletedLanguageSelection = true
+                    )
+                }
+        }
+    }
+
+    fun startTourReplay() {
+        isTourReplayActive.value = true
+    }
+
+    fun completeTour() {
+        val wasReplay = isTourReplayActive.value
+        isTourReplayActive.value = false
+        if (!wasReplay) {
+            viewModelScope.launch {
+                onboardingTourRepository?.markTourCompleted()
+                    ?: run { fallbackTourPrefs.value = OnboardingTourPreferences(hasCompletedOrSkippedTour = true, initialized = true) }
+            }
+        }
+    }
+
+    fun skipTour() {
+        val wasReplay = isTourReplayActive.value
+        isTourReplayActive.value = false
+        if (!wasReplay) {
+            viewModelScope.launch {
+                onboardingTourRepository?.markTourSkipped()
+                    ?: run { fallbackTourPrefs.value = OnboardingTourPreferences(hasCompletedOrSkippedTour = true, initialized = true) }
+            }
+        }
+    }
+
+    fun selectProjectFromWidget(projectKey: String?, isUncategorized: Boolean) {
+        if (isUncategorized) {
+            selectedProjectFilter.value = null
+            onlyUncategorizedFilter.value = true
+        } else {
+            selectedProjectFilter.value = projectKey
+            onlyUncategorizedFilter.value = false
+        }
+        onlyDueTopicsFilter.value = true
+    }
+
+    fun clearWidgetProjectFilters() {
+        onlyDueTopicsFilter.value = false
+        onlyUncategorizedFilter.value = false
+    }
+
     // Topic CRUD Actions
     fun createTopic(
         name: String,
@@ -304,14 +406,18 @@ class TasksViewModel(
                 topicReminderHour = topicReminderHour,
                 topicReminderMinute = topicReminderMinute
             )
-            appContext?.let { ReminderScheduler.scheduleCustomTopicReminders(it) }
-            userMessages.tryEmit("Topic \"$name\" created.")
+            appContext?.let {
+                ReminderScheduler.scheduleCustomTopicReminders(it)
+                SpacedRepWidgetUpdater.refreshAllWidgets(it)
+            }
+            userMessages.tryEmit(appContext?.getString(R.string.msg_topic_created_fmt, name) ?: "Topic \"$name\" created.")
         }
     }
 
-    fun updateTopic(topic: Topic) {
+    fun updateTopic(topic: Topic, appContext: Context? = null) {
         viewModelScope.launch {
             topicRepository.updateTopic(topic)
+            appContext?.let { SpacedRepWidgetUpdater.refreshAllWidgets(it) }
         }
     }
 
@@ -342,16 +448,22 @@ class TasksViewModel(
                 topicReminderHour = topicReminderHour,
                 topicReminderMinute = topicReminderMinute
             )
-            appContext?.let { ReminderScheduler.scheduleCustomTopicReminders(it) }
-            userMessages.tryEmit("Topic updated.")
+            appContext?.let {
+                ReminderScheduler.scheduleCustomTopicReminders(it)
+                SpacedRepWidgetUpdater.refreshAllWidgets(it)
+            }
+            userMessages.tryEmit(appContext?.getString(R.string.msg_topic_updated) ?: "Topic updated.")
         }
     }
 
     fun deleteTopic(topic: Topic, appContext: Context? = null) {
         viewModelScope.launch {
             topicRepository.deleteTopic(topic.id)
-            appContext?.let { ReminderScheduler.scheduleCustomTopicReminders(it) }
-            userMessages.tryEmit("Topic deleted.")
+            appContext?.let {
+                ReminderScheduler.scheduleCustomTopicReminders(it)
+                SpacedRepWidgetUpdater.refreshAllWidgets(it)
+            }
+            userMessages.tryEmit(appContext?.getString(R.string.msg_topic_deleted) ?: "Topic deleted.")
         }
     }
 
@@ -363,7 +475,7 @@ class TasksViewModel(
         }
     }
 
-    fun submitRating(topic: Topic, rating: Rating) {
+    fun submitRating(topic: Topic, rating: Rating, appContext: Context? = null) {
         viewModelScope.launch {
             val currentSettings = settings.value
             topicRepository.reviewTopic(
@@ -372,6 +484,7 @@ class TasksViewModel(
                 targetRetention = currentSettings.requestRetention,
                 maxInterval = currentSettings.maximumInterval
             )
+            appContext?.let { SpacedRepWidgetUpdater.refreshAllWidgets(it) }
             if (isInReviewSession.value) {
                 val remaining = dueTopics.value.filter { it.id != topic.id }
                 if (remaining.isNotEmpty()) {
@@ -379,7 +492,10 @@ class TasksViewModel(
                 } else {
                     isInReviewSession.value = false
                     activeRatingTopic.value = null
-                    userMessages.tryEmit("Review session complete! Great job keeping your memory fresh.")
+                    userMessages.tryEmit(
+                        appContext?.getString(R.string.msg_session_complete)
+                            ?: "Review session complete! Great job keeping your memory fresh."
+                    )
                 }
             } else {
                 activeRatingTopic.value = null
@@ -390,27 +506,32 @@ class TasksViewModel(
     fun rescheduleTopic(topicId: String, newPracticeDate: Long, appContext: Context? = null) {
         viewModelScope.launch {
             topicRepository.rescheduleTopic(topicId, newPracticeDate)
-            appContext?.let { ReminderScheduler.scheduleCustomTopicReminders(it) }
-            userMessages.tryEmit("Topic rescheduled.")
+            appContext?.let {
+                ReminderScheduler.scheduleCustomTopicReminders(it)
+                SpacedRepWidgetUpdater.refreshAllWidgets(it)
+            }
+            userMessages.tryEmit(appContext?.getString(R.string.msg_topic_rescheduled) ?: "Topic rescheduled.")
         }
     }
 
-    fun resetTopicProgress(topicId: String) {
+    fun resetTopicProgress(topicId: String, appContext: Context? = null) {
         viewModelScope.launch {
             topicRepository.resetTopicProgress(topicId)
-            userMessages.tryEmit("Topic progress reset to Unseen.")
+            appContext?.let { SpacedRepWidgetUpdater.refreshAllWidgets(it) }
+            userMessages.tryEmit(appContext?.getString(R.string.msg_topic_reset) ?: "Topic progress reset to Unseen.")
         }
     }
 
-    fun exportBackupJson(onResult: (String) -> Unit) {
+    fun exportBackupJson(appContext: Context? = null, onResult: (String) -> Unit) {
         viewModelScope.launch {
             isBusy.value = true
             try {
                 val json = topicRepository.exportBackupJson()
                 onResult(json)
-                userMessages.tryEmit("Backup generated successfully.")
+                userMessages.tryEmit(appContext?.getString(R.string.msg_backup_generated) ?: "Backup generated successfully.")
             } catch (e: Exception) {
-                userMessages.tryEmit("Export failed: ${e.message ?: "Unknown error"}")
+                val err = e.message ?: "Unknown error"
+                userMessages.tryEmit(appContext?.getString(R.string.msg_export_failed_fmt, err) ?: "Export failed: $err")
             } finally {
                 isBusy.value = false
             }
@@ -423,12 +544,16 @@ class TasksViewModel(
             try {
                 val result = topicRepository.importBackupJson(jsonString)
                 result.onSuccess { count ->
-                    appContext?.let { ReminderScheduler.scheduleCustomTopicReminders(it) }
-                    userMessages.tryEmit("Successfully restored $count topics.")
-                    onResult(true, "Restored $count topics.")
+                    appContext?.let {
+                        ReminderScheduler.scheduleCustomTopicReminders(it)
+                        SpacedRepWidgetUpdater.refreshAllWidgets(it)
+                    }
+                    val okMsg = appContext?.getString(R.string.msg_restored_fmt, count) ?: "Successfully restored $count topics."
+                    userMessages.tryEmit(okMsg)
+                    onResult(true, okMsg)
                 }.onFailure { err ->
-                    val errorMsg = err.message ?: "Invalid backup format"
-                    userMessages.tryEmit("Restore failed: $errorMsg")
+                    val errorMsg = err.message ?: (appContext?.getString(R.string.msg_invalid_backup_format) ?: "Invalid backup format")
+                    userMessages.tryEmit(appContext?.getString(R.string.msg_restore_failed_fmt, errorMsg) ?: "Restore failed: $errorMsg")
                     onResult(false, errorMsg)
                 }
             } finally {
@@ -455,23 +580,28 @@ class TasksViewModel(
         viewModelScope.launch {
             topicRepository.deleteTopics(selectedTopicIds.value.toList())
             clearSelection()
-            appContext?.let { ReminderScheduler.scheduleCustomTopicReminders(it) }
+            appContext?.let {
+                ReminderScheduler.scheduleCustomTopicReminders(it)
+                SpacedRepWidgetUpdater.refreshAllWidgets(it)
+            }
         }
     }
 
-    fun moveSelectedToProject(newProject: String?) {
+    fun moveSelectedToProject(newProject: String?, appContext: Context? = null) {
         viewModelScope.launch {
             topicRepository.batchMoveToProject(selectedTopicIds.value.toList(), newProject)
             clearSelection()
+            appContext?.let { SpacedRepWidgetUpdater.refreshAllWidgets(it) }
         }
     }
 
-    fun renameProject(oldName: String, newName: String) {
+    fun renameProject(oldName: String, newName: String, appContext: Context? = null) {
         viewModelScope.launch {
             topicRepository.renameProject(oldName, newName)
             if (selectedProjectFilter.value == oldName) {
                 selectedProjectFilter.value = newName.trim()
             }
+            appContext?.let { SpacedRepWidgetUpdater.refreshAllWidgets(it) }
         }
     }
 
@@ -481,7 +611,10 @@ class TasksViewModel(
             if (selectedProjectFilter.value == projectName) {
                 selectedProjectFilter.value = null
             }
-            appContext?.let { ReminderScheduler.scheduleCustomTopicReminders(it) }
+            appContext?.let {
+                ReminderScheduler.scheduleCustomTopicReminders(it)
+                SpacedRepWidgetUpdater.refreshAllWidgets(it)
+            }
         }
     }
 
@@ -603,7 +736,7 @@ class TasksViewModel(
             config = cfg,
             customSoundOverride = soundOverride ?: cfg.sound
         )
-        userMessages.tryEmit("Test ${category.title} sent.")
+        userMessages.tryEmit(context.getString(R.string.msg_test_notif_sent_fmt, context.getString(category.labelResId)))
     }
 
     fun clearAllUserData(context: Context? = null) {
@@ -614,8 +747,9 @@ class TasksViewModel(
             notificationSettingsRepository?.clearAll()
             context?.let {
                 ReminderScheduler.applySettingsSchedule(it, NotificationSettings())
+                SpacedRepWidgetUpdater.refreshAllWidgets(it)
             }
-            userMessages.tryEmit("All local study data erased.")
+            userMessages.tryEmit(context?.getString(R.string.msg_all_data_erased) ?: "All local study data erased.")
         }
     }
 
@@ -624,7 +758,9 @@ class TasksViewModel(
         private val settingsRepository: SettingsRepository,
         private val appearanceRepository: AppearanceRepository? = null,
         private val notificationSettingsRepository: NotificationSettingsRepository? = null,
-        private val updatePreferencesRepository: UpdatePreferencesRepository? = null
+        private val updatePreferencesRepository: UpdatePreferencesRepository? = null,
+        private val languageRepository: LanguageRepository? = null,
+        private val onboardingTourRepository: OnboardingTourRepository? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -633,7 +769,9 @@ class TasksViewModel(
                 settingsRepository = settingsRepository,
                 appearanceRepository = appearanceRepository,
                 notificationSettingsRepository = notificationSettingsRepository,
-                updatePreferencesRepository = updatePreferencesRepository
+                updatePreferencesRepository = updatePreferencesRepository,
+                languageRepository = languageRepository,
+                onboardingTourRepository = onboardingTourRepository
             ) as T
         }
     }

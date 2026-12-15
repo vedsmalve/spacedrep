@@ -68,11 +68,24 @@ data class DailyTrendPoint(
     val retentionPercent: Double
 )
 
+enum class StudyInsightType {
+    STREAK,
+    RETENTION_GOOD,
+    RETENTION_LOW,
+    LEECH,
+    SPIKE,
+    WEEKDAY
+}
+
 @Immutable
 data class StudyInsight(
     val title: String,
     val description: String,
-    val category: InsightCategory
+    val category: InsightCategory,
+    val type: StudyInsightType? = null,
+    val countArg: Int = 0,
+    val primaryArg: String = "",
+    val secondaryArg: String = ""
 )
 
 enum class InsightCategory {
@@ -81,6 +94,122 @@ enum class InsightCategory {
     INFO,
     TREND
 }
+
+enum class IntervalHorizonBucket {
+    ONE_TO_THREE,
+    FOUR_TO_SEVEN,
+    EIGHT_TO_TWENTY_ONE,
+    TWENTY_TWO_TO_FIFTY_NINE,
+    SIXTY_PLUS
+}
+
+@Immutable
+data class IntervalBucketCount(
+    val bucket: IntervalHorizonBucket,
+    val count: Int
+)
+
+@Immutable
+data class IntervalDistributionData(
+    val buckets: List<IntervalBucketCount> = emptyList(),
+    val medianIntervalDays: Double = 0.0,
+    val averageIntervalDays: Double = 0.0,
+    val activeTopicCount: Int = 0
+)
+
+enum class ForgettingIntervalGroup {
+    SHORT,   // 1-3 days
+    MEDIUM,  // 4-14 days
+    LONG,    // 15-29 days
+    MATURE   // 30+ days
+}
+
+@Immutable
+data class ForgettingCurvePoint(
+    val group: ForgettingIntervalGroup,
+    val totalSamples: Int,
+    val successSamples: Int,
+    val recallPercent: Double?,
+    val hasSufficientSamples: Boolean
+)
+
+@Immutable
+data class ForgettingCurveData(
+    val points: List<ForgettingCurvePoint> = emptyList(),
+    val totalEvaluatedReviews: Int = 0
+)
+
+enum class StudyTimeWindow {
+    MORNING,    // 5:00 - 10:59
+    AFTERNOON,  // 11:00 - 16:59
+    EVENING,    // 17:00 - 21:59
+    NIGHT       // 22:00 - 4:59
+}
+
+@Immutable
+data class TimeOfDayWindowStats(
+    val window: StudyTimeWindow,
+    val totalReviews: Int,
+    val successReviews: Int,
+    val recallPercent: Double
+)
+
+@Immutable
+data class TimeOfDayPerformanceData(
+    val windows: List<TimeOfDayWindowStats> = emptyList(),
+    val bestWindow: StudyTimeWindow? = null,
+    val totalReviewsAnalyzed: Int = 0
+)
+
+enum class BacklogAgeGroup {
+    ONE_TO_THREE,
+    FOUR_TO_SEVEN,
+    EIGHT_TO_FOURTEEN,
+    FIFTEEN_PLUS
+}
+
+@Immutable
+data class BacklogAgeBucket(
+    val group: BacklogAgeGroup,
+    val count: Int
+)
+
+@Immutable
+data class OverdueBacklogData(
+    val totalOverdue: Int = 0,
+    val buckets: List<BacklogAgeBucket> = emptyList(),
+    val suggestedCatchUpDays: Int = 0,
+    val extraReviewsPerDay: Int = 0
+)
+
+@Immutable
+data class ChallengingTopicItem(
+    val topicId: String,
+    val topicName: String,
+    val projectName: String?,
+    val lapseCount: Int,
+    val totalReviews: Int,
+    val lastRatingValue: Int?,
+    val difficulty: Double,
+    val stability: Double
+)
+
+@Immutable
+data class IntakeVsGraduationData(
+    val newTopics30d: Int = 0,
+    val graduatedTopics30d: Int = 0,
+    val reviews30d: Int = 0,
+    val ratioWarning: Boolean = false,
+    val hasSufficientHistory: Boolean = false
+)
+
+@Immutable
+data class StudySessionDepthData(
+    val totalSessions: Int = 0,
+    val averageReviewsPerSession: Double = 0.0,
+    val longestSessionReviews: Int = 0,
+    val sessionsThisWeek: Int = 0
+)
 
 @Immutable
 data class AnalyticsDashboardData(
@@ -130,5 +259,14 @@ data class AnalyticsDashboardData(
     
     // High-friction / Leech topics
     val leechTopics: List<com.spacedrep.app.domain.model.Topic> = emptyList(),
-    val topMasteredTopics: List<com.spacedrep.app.domain.model.Topic> = emptyList()
+    val topMasteredTopics: List<com.spacedrep.app.domain.model.Topic> = emptyList(),
+
+    // 7 Expanded v1.2.0 Analytics Insights
+    val challengingTopics: List<ChallengingTopicItem> = emptyList(),
+    val intervalDistribution: IntervalDistributionData = IntervalDistributionData(),
+    val forgettingCurve: ForgettingCurveData = ForgettingCurveData(),
+    val timeOfDayPerformance: TimeOfDayPerformanceData = TimeOfDayPerformanceData(),
+    val overdueBacklog: OverdueBacklogData = OverdueBacklogData(),
+    val intakeVsGraduation: IntakeVsGraduationData = IntakeVsGraduationData(),
+    val studySessionDepth: StudySessionDepthData = StudySessionDepthData()
 )

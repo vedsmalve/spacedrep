@@ -39,6 +39,8 @@ google-services.json
 website/node_modules/
 website/dist/
 website/.vite/
+marketing/screenshot-generator/node_modules/
+marketing/raw-captures/
 npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*

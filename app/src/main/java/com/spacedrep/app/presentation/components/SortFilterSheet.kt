@@ -9,10 +9,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.spacedrep.app.R
 import com.spacedrep.app.core.algorithm.MasteryLevel
 import com.spacedrep.app.core.theme.LocalSpacedRepAdaptiveInfo
+import com.spacedrep.app.presentation.localization.labelResId
 
 enum class SortMode(val label: String) {
     A_TO_Z("A to Z"),
@@ -56,14 +59,14 @@ fun SortFilterSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Sort and Filter",
+                    text = stringResource(R.string.topics_sort_filter),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                 )
                 TextButton(onClick = {
                     onClearFilters()
                     onDismiss()
                 }) {
-                    Text("Clear Filters", color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.action_clear_filters), color = MaterialTheme.colorScheme.primary)
                 }
             }
 
@@ -73,7 +76,7 @@ fun SortFilterSheet(
             fun SortSection(modifier: Modifier = Modifier) {
                 Column(modifier = modifier) {
                     Text(
-                        text = "SORT BY",
+                        text = stringResource(R.string.sort_section_label),
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -92,7 +95,7 @@ fun SortFilterSheet(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = mode.label,
+                                text = stringResource(mode.labelResId),
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodyLarge.copy(
                                     fontWeight = if (currentSort == mode) FontWeight.Bold else FontWeight.Normal
@@ -111,7 +114,7 @@ fun SortFilterSheet(
             fun FilterSection(modifier: Modifier = Modifier) {
                 Column(modifier = modifier) {
                     Text(
-                        text = "FILTER BY STATUS",
+                        text = stringResource(R.string.filter_section_label),
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -129,7 +132,7 @@ fun SortFilterSheet(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "All Statuses",
+                            text = stringResource(R.string.filter_all_statuses),
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyLarge.copy(
                                 fontWeight = if (currentStatusFilter == null) FontWeight.Bold else FontWeight.Normal
@@ -152,7 +155,7 @@ fun SortFilterSheet(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = level.label,
+                                text = stringResource(level.labelResId),
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodyLarge.copy(
                                     fontWeight = if (currentStatusFilter == level) FontWeight.Bold else FontWeight.Normal

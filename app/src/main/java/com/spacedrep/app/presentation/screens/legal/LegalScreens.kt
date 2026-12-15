@@ -10,9 +10,11 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.spacedrep.app.BuildConfig
+import com.spacedrep.app.R
 import com.spacedrep.app.core.theme.LocalSpacedRepAdaptiveInfo
 import com.spacedrep.app.core.theme.LocalSpacedRepTokens
 import com.spacedrep.app.presentation.components.*
@@ -42,7 +44,7 @@ fun LegalDocumentScreen(
                 title = { Text(title, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -153,7 +155,7 @@ private fun LegalSectionCard(
 @Composable
 fun PrivacyPolicyScreen(onBack: () -> Unit) {
     LegalDocumentScreen(
-        title = "Privacy Policy",
+        title = stringResource(R.string.nav_privacy_policy),
         subtitle = "Effective Date: November 10, 2026 • Application: SpacedRep (v${BuildConfig.VERSION_NAME}) • Developer: Ved (vedsmalve@yahoo.com)",
         sections = listOf(
             LegalSection(
@@ -196,7 +198,7 @@ fun PrivacyPolicyScreen(onBack: () -> Unit) {
 @Composable
 fun TermsConditionsScreen(onBack: () -> Unit) {
     LegalDocumentScreen(
-        title = "Terms and Conditions",
+        title = stringResource(R.string.nav_terms),
         subtitle = "Effective Date: November 10, 2026 • Application: SpacedRep • Contact: vedsmalve@yahoo.com",
         sections = listOf(
             LegalSection(
@@ -235,8 +237,8 @@ fun TermsConditionsScreen(onBack: () -> Unit) {
 @Composable
 fun DataPrivacyInfoScreen(onBack: () -> Unit) {
     LegalDocumentScreen(
-        title = "Data & Privacy Overview",
-        subtitle = "Transparent summary of where your study data resides and what SpacedRep accesses.",
+        title = stringResource(R.string.legal_data_privacy_overview),
+        subtitle = stringResource(R.string.legal_data_privacy_sub),
         sections = listOf(
             LegalSection(
                 heading = "Local App-Private Database (SQLite + DataStore)",
@@ -262,8 +264,8 @@ fun DataPrivacyInfoScreen(onBack: () -> Unit) {
 @Composable
 fun OpenSourceLicensesScreen(onBack: () -> Unit) {
     LegalDocumentScreen(
-        title = "Open-Source Licenses",
-        subtitle = "SpacedRep gratefully relies on the following open-source libraries.",
+        title = stringResource(R.string.nav_open_source_licenses),
+        subtitle = stringResource(R.string.legal_licenses_sub),
         sections = listOf(
             LegalSection(
                 heading = "Kotlin Standard Library & Coroutines",

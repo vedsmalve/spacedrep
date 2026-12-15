@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import com.spacedrep.app.R
 import com.spacedrep.app.core.algorithm.Rating
 import com.spacedrep.app.core.theme.*
 import com.spacedrep.app.data.local.entity.ReviewLogEntity
@@ -47,9 +49,14 @@ import com.spacedrep.app.domain.analytics.*
 import com.spacedrep.app.domain.model.Topic
 import com.spacedrep.app.presentation.TasksViewModel
 import com.spacedrep.app.presentation.components.*
+import com.spacedrep.app.presentation.localization.labelResId
+import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -78,6 +85,19 @@ fun AnalyticsScreen(
         selectedHeatmapDateString?.let { key -> data.heatmapDays.find { it.dateString == key } }
     }
 
+    val onReviewChallenging: (String) -> Unit = { topicId ->
+        allTopics.find { it.id == topicId }?.let {
+            haptic()
+            viewModel.activeRatingTopic.value = it
+        }
+    }
+    val onEditChallenging: (String) -> Unit = { topicId ->
+        allTopics.find { it.id == topicId }?.let {
+            haptic()
+            viewModel.activeEditTopic.value = it
+        }
+    }
+
     val targetRetentionPct = (settings.requestRetention * 100).roundToInt()
 
     Scaffold(
@@ -95,7 +115,7 @@ fun AnalyticsScreen(
                             .heightIn(min = 48.dp)
                     ) {
                         Text(
-                            text = currentProject ?: "All Projects",
+                            text = currentProject ?: stringResource(R.string.topics_all_projects),
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -104,7 +124,7 @@ fun AnalyticsScreen(
                         Spacer(modifier = Modifier.width(4.dp))
                         Icon(
                             imageVector = Icons.Rounded.ArrowDropDown,
-                            contentDescription = "Select Project Scope",
+                            contentDescription = stringResource(R.string.analytics_select_project_scope),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
@@ -113,7 +133,7 @@ fun AnalyticsScreen(
                             onDismissRequest = { projectDropdownExpanded = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("All Projects", fontWeight = if (currentProject == null) FontWeight.Bold else FontWeight.Normal) },
+                                text = { Text(stringResource(R.string.topics_all_projects), fontWeight = if (currentProject == null) FontWeight.Bold else FontWeight.Normal) },
                                 onClick = {
                                     haptic()
                                     viewModel.setAnalyticsProject(null)
@@ -135,7 +155,7 @@ fun AnalyticsScreen(
                 },
                 actions = {
                     IconButton(onClick = { showFullReviewLog = true }) {
-                        Icon(Icons.Rounded.History, contentDescription = "Recent Review History")
+                        Icon(Icons.Rounded.History, contentDescription = stringResource(R.string.analytics_recent_history))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -168,6 +188,7 @@ fun AnalyticsScreen(
                                 item {
                                     ActivityHeatmapCard(
                                         heatmapDays = data.heatmapDays,
+                                        latestActivityDate = data.latestActivityDate,
                                         latestActivityLabel = data.latestActivityLabel,
                                         hasActivity = data.heatmapDays.any { it.reviewCount > 0 },
                                         onSelectDay = {
@@ -220,6 +241,19 @@ fun AnalyticsScreen(
                                 if (data.leechTopics.isNotEmpty()) {
                                     item { LeechTopicsCard(leechTopics = data.leechTopics) }
                                 }
+                                item {
+                                    ChallengingTopicsCard(
+                                        items = data.challengingTopics,
+                                        onReviewTopic = onReviewChallenging,
+                                        onEditTopic = onEditChallenging
+                                    )
+                                }
+                                item { IntervalDistributionCard(data = data.intervalDistribution) }
+                                item { ForgettingCurveCard(data = data.forgettingCurve) }
+                                item { TimeOfDayPerformanceCard(data = data.timeOfDayPerformance) }
+                                item { OverdueBacklogCard(data = data.overdueBacklog) }
+                                item { IntakeVsGraduationCard(data = data.intakeVsGraduation) }
+                                item { StudySessionDepthCard(data = data.studySessionDepth) }
                             }
                         }
                     )
@@ -259,11 +293,12 @@ fun AnalyticsScreen(
                                     ),
                                     verticalArrangement = Arrangement.spacedBy(tokens.sectionSpacing)
                                 ) {
-                                    item { OverviewMetricsGrid(data = data, targetRetentionPct = targetRetentionPct) }
+                                    item { OverviewMetricsGrid(data = data, targetRetentionPct = targetRetentionPct, modifier = Modifier.tourTarget(TourStep.ANALYTICS)) }
                                     item { PeriodWorkloadStrip(data = data) }
                                     item {
                                         ActivityHeatmapCard(
                                             heatmapDays = data.heatmapDays,
+                                            latestActivityDate = data.latestActivityDate,
                                             latestActivityLabel = data.latestActivityLabel,
                                             hasActivity = data.heatmapDays.any { it.reviewCount > 0 },
                                             onSelectDay = {
@@ -278,6 +313,9 @@ fun AnalyticsScreen(
                                         }
                                     }
                                     item { HistoricalTrendCard(trend = data.historicalTrend14Days) }
+                                    item { IntervalDistributionCard(data = data.intervalDistribution) }
+                                    item { ForgettingCurveCard(data = data.forgettingCurve) }
+                                    item { StudySessionDepthCard(data = data.studySessionDepth) }
                                     item { HabitConsistencyCard(data = data) }
                                 }
                             },
@@ -303,6 +341,16 @@ fun AnalyticsScreen(
                                                 haptic()
                                                 forecastTimeframeMode = it
                                             }
+                                        )
+                                    }
+                                    item { TimeOfDayPerformanceCard(data = data.timeOfDayPerformance) }
+                                    item { OverdueBacklogCard(data = data.overdueBacklog) }
+                                    item { IntakeVsGraduationCard(data = data.intakeVsGraduation) }
+                                    item {
+                                        ChallengingTopicsCard(
+                                            items = data.challengingTopics,
+                                            onReviewTopic = onReviewChallenging,
+                                            onEditTopic = onEditChallenging
                                         )
                                     }
                                     if (currentProject == null && data.projectBreakdowns.isNotEmpty()) {
@@ -341,11 +389,12 @@ fun AnalyticsScreen(
                                     }
                                 )
                             }
-                            item { OverviewMetricsGrid(data = data, targetRetentionPct = targetRetentionPct) }
+                            item { OverviewMetricsGrid(data = data, targetRetentionPct = targetRetentionPct, modifier = Modifier.tourTarget(TourStep.ANALYTICS)) }
                             item { PeriodWorkloadStrip(data = data) }
                             item {
                                 ActivityHeatmapCard(
                                     heatmapDays = data.heatmapDays,
+                                    latestActivityDate = data.latestActivityDate,
                                     latestActivityLabel = data.latestActivityLabel,
                                     hasActivity = data.heatmapDays.any { it.reviewCount > 0 },
                                     onSelectDay = {
@@ -383,6 +432,19 @@ fun AnalyticsScreen(
                             if (data.leechTopics.isNotEmpty()) {
                                 item { LeechTopicsCard(leechTopics = data.leechTopics) }
                             }
+                            item {
+                                ChallengingTopicsCard(
+                                    items = data.challengingTopics,
+                                    onReviewTopic = onReviewChallenging,
+                                    onEditTopic = onEditChallenging
+                                )
+                            }
+                            item { IntervalDistributionCard(data = data.intervalDistribution) }
+                            item { ForgettingCurveCard(data = data.forgettingCurve) }
+                            item { TimeOfDayPerformanceCard(data = data.timeOfDayPerformance) }
+                            item { OverdueBacklogCard(data = data.overdueBacklog) }
+                            item { IntakeVsGraduationCard(data = data.intakeVsGraduation) }
+                            item { StudySessionDepthCard(data = data.studySessionDepth) }
                         }
                     }
                 }
@@ -418,7 +480,7 @@ fun TimeframeFilterRow(
                 onClick = { onSelect(tf) },
                 label = {
                     Text(
-                        tf.label,
+                        stringResource(tf.labelResId),
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                         )
@@ -435,7 +497,11 @@ fun TimeframeFilterRow(
 }
 
 @Composable
-fun OverviewMetricsGrid(data: AnalyticsDashboardData, targetRetentionPct: Int) {
+fun OverviewMetricsGrid(
+    data: AnalyticsDashboardData,
+    targetRetentionPct: Int,
+    modifier: Modifier = Modifier
+) {
     val tokens = LocalSpacedRepTokens.current
     val adaptive = LocalSpacedRepAdaptiveInfo.current
 
@@ -449,30 +515,34 @@ fun OverviewMetricsGrid(data: AnalyticsDashboardData, targetRetentionPct: Int) {
 
     val specs = listOf(
         StatSpec(
-            title = "Total Reviews",
+            title = stringResource(R.string.analytics_total_reviews),
             value = "${data.totalReviews}",
-            subtitle = "${data.totalActiveDays} active days in range",
+            subtitle = stringResource(R.string.analytics_active_days_fmt, data.totalActiveDays),
             icon = Icons.Rounded.DoneAll,
             accent = MaterialTheme.colorScheme.primary
         ),
         StatSpec(
-            title = "Current Streak",
-            value = "${data.currentStreak} ${if (data.currentStreak == 1) "day" else "days"}",
-            subtitle = "Longest: ${data.longestStreak} days",
+            title = stringResource(R.string.analytics_current_streak),
+            value = if (data.currentStreak == 1) {
+                stringResource(R.string.analytics_streak_singular_fmt, data.currentStreak)
+            } else {
+                stringResource(R.string.analytics_streak_plural_fmt, data.currentStreak)
+            },
+            subtitle = stringResource(R.string.analytics_longest_fmt, data.longestStreak),
             icon = Icons.Rounded.LocalFireDepartment,
             accent = RatingHardColor
         ),
         StatSpec(
-            title = "Mastery Level",
+            title = stringResource(R.string.analytics_mastery_level),
             value = "${data.overallMasteryPercentage.toInt()}%",
-            subtitle = "${data.masteredCount} of ${data.totalTopics} topics mastered",
+            subtitle = stringResource(R.string.analytics_mastered_of_fmt, data.masteredCount, data.totalTopics),
             icon = Icons.Rounded.WorkspacePremium,
             accent = tokens.completedColor
         ),
         StatSpec(
-            title = "Retention Rate",
+            title = stringResource(R.string.analytics_retention_rate),
             value = if (data.totalReviews > 0) "${data.retentionRatePercentage.toInt()}%" else "—",
-            subtitle = "Target: $targetRetentionPct% accuracy",
+            subtitle = stringResource(R.string.analytics_target_acc_fmt, targetRetentionPct),
             icon = Icons.Rounded.Psychology,
             accent = MaterialTheme.colorScheme.secondary
         )
@@ -485,7 +555,7 @@ fun OverviewMetricsGrid(data: AnalyticsDashboardData, targetRetentionPct: Int) {
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         specs.chunked(cols).forEach { rowItems ->
@@ -531,10 +601,10 @@ fun PeriodWorkloadStrip(data: AnalyticsDashboardData) {
                 horizontalArrangement = Arrangement.SpaceAround,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                MiniPeriodStat("Today", "${data.reviewsToday}", "reviews", MaterialTheme.colorScheme.primary)
-                MiniPeriodStat("7 Days", "${data.reviewsThisWeek}", "reviews", MaterialTheme.colorScheme.secondary)
-                MiniPeriodStat("Due Now", "${data.reviewsDueToday}", "topics", tokens.dueColor)
-                MiniPeriodStat("Overdue", "${data.overdueReviews}", "topics", tokens.overdueColor)
+                MiniPeriodStat(stringResource(R.string.tf_today), "${data.reviewsToday}", stringResource(R.string.analytics_total_reviews), MaterialTheme.colorScheme.primary)
+                MiniPeriodStat(stringResource(R.string.tf_7d), "${data.reviewsThisWeek}", stringResource(R.string.analytics_total_reviews), MaterialTheme.colorScheme.secondary)
+                MiniPeriodStat(stringResource(R.string.analytics_due_now), "${data.reviewsDueToday}", stringResource(R.string.nav_topics), tokens.dueColor)
+                MiniPeriodStat(stringResource(R.string.analytics_overdue), "${data.overdueReviews}", stringResource(R.string.nav_topics), tokens.overdueColor)
             }
         } else {
             Row(
@@ -543,10 +613,10 @@ fun PeriodWorkloadStrip(data: AnalyticsDashboardData) {
                     .padding(horizontal = tokens.cardPadding, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                MiniPeriodStat("Today", "${data.reviewsToday}", "reviews", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-                MiniPeriodStat("7 Days", "${data.reviewsThisWeek}", "reviews", MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
-                MiniPeriodStat("Due Now", "${data.reviewsDueToday}", "topics", tokens.dueColor, Modifier.weight(1f))
-                MiniPeriodStat("Overdue", "${data.overdueReviews}", "topics", tokens.overdueColor, Modifier.weight(1f))
+                MiniPeriodStat(stringResource(R.string.tf_today), "${data.reviewsToday}", stringResource(R.string.analytics_total_reviews), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                MiniPeriodStat(stringResource(R.string.tf_7d), "${data.reviewsThisWeek}", stringResource(R.string.analytics_total_reviews), MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
+                MiniPeriodStat(stringResource(R.string.analytics_due_now), "${data.reviewsDueToday}", stringResource(R.string.nav_topics), tokens.dueColor, Modifier.weight(1f))
+                MiniPeriodStat(stringResource(R.string.analytics_overdue), "${data.overdueReviews}", stringResource(R.string.nav_topics), tokens.overdueColor, Modifier.weight(1f))
             }
         }
     }
@@ -638,6 +708,7 @@ fun MetricStatCard(
 @Composable
 fun ActivityHeatmapCard(
     heatmapDays: List<DailyActivity>,
+    latestActivityDate: LocalDate? = null,
     latestActivityLabel: String,
     hasActivity: Boolean,
     onSelectDay: (DailyActivity) -> Unit
@@ -682,13 +753,13 @@ fun ActivityHeatmapCard(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "Study Activity Heatmap",
+                            text = stringResource(R.string.analytics_heatmap_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
-                        MeasurementTypeChip(label = "Recorded")
+                        MeasurementTypeChip(label = stringResource(R.string.analytics_badge_recorded))
                     }
                     Text(
-                        text = "Actual logged reviews (topic creation alone is not counted)",
+                        text = stringResource(R.string.analytics_heatmap_subtitle),
                         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
                 }
@@ -714,8 +785,24 @@ fun ActivityHeatmapCard(
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
+                    val lastActiveFormatted = if (latestActivityDate != null) {
+                        val today = LocalDate.now(ZoneId.systemDefault())
+                        val fmt = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
+                        when (latestActivityDate) {
+                            today -> stringResource(R.string.analytics_last_active_today_fmt, today.format(fmt))
+                            today.minusDays(1) -> stringResource(R.string.analytics_last_active_yesterday_fmt, latestActivityDate.format(fmt))
+                            else -> {
+                                val daysAgo = ChronoUnit.DAYS.between(latestActivityDate, today)
+                                stringResource(R.string.analytics_last_active_ago_fmt, latestActivityDate.format(fmt), daysAgo.toInt())
+                            }
+                        }
+                    } else if (!hasActivity) {
+                        stringResource(R.string.analytics_no_activity)
+                    } else {
+                        latestActivityLabel
+                    }
                     Text(
-                        text = "Last active: $latestActivityLabel",
+                        text = stringResource(R.string.analytics_heatmap_last_active_fmt, lastActiveFormatted),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary
@@ -738,13 +825,13 @@ fun ActivityHeatmapCard(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "No review activity recorded yet",
+                            text = stringResource(R.string.analytics_heatmap_empty_title),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "Complete your first spaced repetition review to populate the heatmap grid.",
+                            text = stringResource(R.string.analytics_heatmap_empty_desc),
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -862,7 +949,7 @@ fun ActivityHeatmapCard(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Less", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                Text(stringResource(R.string.analytics_less), style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                 Spacer(modifier = Modifier.width(6.dp))
                 tokens.heatmapColors.forEach { color ->
                     Box(
@@ -873,7 +960,7 @@ fun ActivityHeatmapCard(
                     )
                     Spacer(modifier = Modifier.width(3.dp))
                 }
-                Text("More", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                Text(stringResource(R.string.analytics_more), style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
             }
         }
     }
@@ -903,12 +990,16 @@ fun HeatmapDayDetailsCard(
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                 )
                 Text(
-                    text = if (day.reviewCount > 0) "${day.reviewCount} reviews completed on this date" else "No reviews logged on this day",
+                    text = if (day.reviewCount > 0) {
+                        stringResource(R.string.analytics_day_reviews_fmt, day.reviewCount)
+                    } else {
+                        stringResource(R.string.analytics_day_empty)
+                    },
                     style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }
             IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.Close, contentDescription = "Close", modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close), modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -935,19 +1026,19 @@ fun HistoricalTrendCard(trend: List<DailyTrendPoint>) {
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "14-Day Review Trend",
+                    text = stringResource(R.string.analytics_trend_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
-                MeasurementTypeChip(label = "Recorded")
+                MeasurementTypeChip(label = stringResource(R.string.analytics_badge_recorded))
             }
             Text(
-                text = "Daily volume & recall retention across the last 2 weeks",
+                text = stringResource(R.string.analytics_trend_subtitle),
                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
             Spacer(modifier = Modifier.height(4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Review count bars", style = MaterialTheme.typography.labelSmall.copy(color = primaryColor, fontWeight = FontWeight.SemiBold))
-                Text("Retention % line", style = MaterialTheme.typography.labelSmall.copy(color = secondaryColor, fontWeight = FontWeight.SemiBold))
+                Text(stringResource(R.string.analytics_trend_bars_legend), style = MaterialTheme.typography.labelSmall.copy(color = primaryColor, fontWeight = FontWeight.SemiBold))
+                Text(stringResource(R.string.analytics_trend_line_legend), style = MaterialTheme.typography.labelSmall.copy(color = secondaryColor, fontWeight = FontWeight.SemiBold))
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -959,7 +1050,7 @@ fun HistoricalTrendCard(trend: List<DailyTrendPoint>) {
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                 ) {
                     Text(
-                        text = "Complete reviews on multiple days to plot your review volume & retention trend curve.",
+                        text = stringResource(R.string.analytics_trend_empty),
                         modifier = Modifier.padding(14.dp),
                         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                         textAlign = TextAlign.Center
@@ -1035,7 +1126,7 @@ fun HistoricalTrendCard(trend: List<DailyTrendPoint>) {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(trend.firstOrNull()?.label ?: "", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
-                        Text("Today", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                        Text(stringResource(R.string.home_day_today), style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     }
                 }
             }
@@ -1074,11 +1165,11 @@ fun RatingDistributionCard(data: AnalyticsDashboardData) {
     ) {
         Column(modifier = Modifier.padding(tokens.cardPadding)) {
             Text(
-                text = "Recall Confidence Ratings",
+                text = stringResource(R.string.analytics_ratings_title),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
             Text(
-                text = "Distribution across 4 FSRS-6 feedback grades",
+                text = stringResource(R.string.analytics_ratings_subtitle),
                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
 
@@ -1153,11 +1244,12 @@ private fun RatingSummaryColumn(
     color: Color,
     modifier: Modifier = Modifier
 ) {
+    val localizedName = stringResource(Rating.fromValue(item.ratingValue).labelResId)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
             Spacer(modifier = Modifier.width(4.dp))
-            Text(item.name, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
+            Text(localizedName, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
         }
         Text("${item.count}", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
         Text("${item.percentage.toInt()}%", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
@@ -1175,11 +1267,11 @@ fun MasteryDistributionCard(data: AnalyticsDashboardData) {
     ) {
         Column(modifier = Modifier.padding(tokens.cardPadding)) {
             Text(
-                text = "Topic Mastery Stages",
+                text = stringResource(R.string.analytics_mastery_stages_title),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
             Text(
-                text = "Progression through spaced repetition memory intervals",
+                text = stringResource(R.string.analytics_mastery_stages_subtitle),
                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
 
@@ -1201,10 +1293,10 @@ fun MasteryDistributionCard(data: AnalyticsDashboardData) {
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MasteryStageRow("Mastered", "> 21 days interval", data.masteredCount, data.totalTopics, MasteryMasteredColor)
-                MasteryStageRow("Developing", "7 – 21 days interval", data.developingCount, data.totalTopics, MasteryDevelopingColor)
-                MasteryStageRow("Learning", "2 – 6 days interval", data.learningCount, data.totalTopics, MasteryLearningColor)
-                MasteryStageRow("Unseen", "≤ 1 day or new", data.unseenCount, data.totalTopics, MasteryUnseenColor)
+                MasteryStageRow(stringResource(R.string.mastery_mastered), stringResource(R.string.analytics_stage_mastered_desc), data.masteredCount, data.totalTopics, MasteryMasteredColor)
+                MasteryStageRow(stringResource(R.string.mastery_developing), stringResource(R.string.analytics_stage_developing_desc), data.developingCount, data.totalTopics, MasteryDevelopingColor)
+                MasteryStageRow(stringResource(R.string.mastery_learning), stringResource(R.string.analytics_stage_learning_desc), data.learningCount, data.totalTopics, MasteryLearningColor)
+                MasteryStageRow(stringResource(R.string.mastery_unseen), stringResource(R.string.analytics_stage_unseen_desc), data.unseenCount, data.totalTopics, MasteryUnseenColor)
             }
         }
     }
@@ -1274,13 +1366,13 @@ fun WorkloadForecastCard(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "Workload Forecast",
+                            text = stringResource(R.string.analytics_forecast_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
-                        MeasurementTypeChip(label = "Projected", isProjection = true)
+                        MeasurementTypeChip(label = stringResource(R.string.analytics_badge_projected), isProjection = true)
                     }
                     Text(
-                        text = "Estimated future review queue based on current FSRS due dates",
+                        text = stringResource(R.string.analytics_forecast_subtitle),
                         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
                 }
@@ -1333,8 +1425,13 @@ fun WorkloadForecastCard(
                                         .background(if (item.scheduledCount > 0) MaterialTheme.colorScheme.primary else tokens.palette.border)
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
+                                val localizedForecastDay = if (item.dayLabel == "Today") {
+                                    stringResource(R.string.home_day_today)
+                                } else {
+                                    item.date.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault()))
+                                }
                                 Text(
-                                    text = item.dayLabel,
+                                    text = localizedForecastDay,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1380,11 +1477,11 @@ fun ProjectComparisonCard(projects: List<ProjectAnalytics>) {
     ) {
         Column(modifier = Modifier.padding(tokens.cardPadding)) {
             Text(
-                text = "Project Performance Comparison",
+                text = stringResource(R.string.analytics_project_comp_title),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
             Text(
-                text = "Topic distribution and mastery across projects",
+                text = stringResource(R.string.analytics_project_comp_subtitle),
                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
 
@@ -1405,14 +1502,14 @@ fun ProjectComparisonCard(projects: List<ProjectAnalytics>) {
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = proj.projectName,
+                                text = if (proj.projectName == "No Project") stringResource(R.string.project_none) else proj.projectName,
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false)
                             )
                             Text(
-                                text = "${proj.masteryPercentage.toInt()}% Mastered",
+                                text = stringResource(R.string.analytics_project_mastered_pct_fmt, proj.masteryPercentage.toInt()),
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = tokens.completedColor
@@ -1438,12 +1535,12 @@ fun ProjectComparisonCard(projects: List<ProjectAnalytics>) {
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "${proj.totalTopics} topics • ${proj.totalReviews} reviews",
+                                text = stringResource(R.string.analytics_project_topics_reviews_fmt, proj.totalTopics, proj.totalReviews),
                                 style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                             )
                             if (proj.dueTopics > 0) {
                                 Text(
-                                    text = "${proj.dueTopics} due",
+                                    text = stringResource(R.string.analytics_project_due_fmt, proj.dueTopics),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Bold
@@ -1469,22 +1566,29 @@ fun HabitConsistencyCard(data: AnalyticsDashboardData) {
     ) {
         Column(modifier = Modifier.padding(tokens.cardPadding)) {
             Text(
-                text = "Habit & Consistency Metrics",
+                text = stringResource(R.string.analytics_habit_title),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
             Text(
-                text = "Study regularity and weekly patterns",
+                text = stringResource(R.string.analytics_habit_subtitle),
                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
 
             Spacer(modifier = Modifier.height(14.dp))
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                HabitRow("Study Consistency", "${data.consistencyPercentage.toInt()}% of days active")
-                HabitRow("Average Daily Reviews", String.format(Locale.US, "%.1f reviews / day", data.averageDailyReviews))
-                HabitRow("Average Weekly Reviews", String.format(Locale.US, "%.1f reviews / week", data.averageWeeklyReviews))
-                HabitRow("Best Weekday", data.bestWeekday)
-                HabitRow("Longest Historical Streak", "${data.longestStreak} consecutive days")
+                val localizedBestDay = if (data.bestWeekday == "None" || data.bestWeekday == "N/A") {
+                    stringResource(R.string.analytics_none)
+                } else {
+                    DayOfWeek.entries.firstOrNull { it.name.equals(data.bestWeekday, ignoreCase = true) }
+                        ?.getDisplayName(TextStyle.FULL, Locale.getDefault())
+                        ?: data.bestWeekday
+                }
+                HabitRow(stringResource(R.string.analytics_habit_consistency), stringResource(R.string.analytics_habit_consistency_fmt, data.consistencyPercentage.toInt()))
+                HabitRow(stringResource(R.string.analytics_habit_avg_daily), stringResource(R.string.analytics_habit_avg_daily_fmt, data.averageDailyReviews))
+                HabitRow(stringResource(R.string.analytics_habit_avg_weekly), stringResource(R.string.analytics_habit_avg_weekly_fmt, data.averageWeeklyReviews))
+                HabitRow(stringResource(R.string.analytics_habit_best_weekday), localizedBestDay)
+                HabitRow(stringResource(R.string.analytics_habit_longest_streak), stringResource(R.string.analytics_habit_longest_streak_fmt, data.longestStreak))
             }
         }
     }
@@ -1519,14 +1623,14 @@ fun StudyInsightsCard(insights: List<StudyInsight>) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Study Insights",
+                    text = stringResource(R.string.analytics_insights_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier.weight(1f)
                 )
                 Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = RatingHardColor)
             }
             Text(
-                text = "Observations derived from your recorded spaced repetition history",
+                text = stringResource(R.string.analytics_insights_subtitle),
                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
 
@@ -1540,6 +1644,32 @@ fun StudyInsightsCard(insights: List<StudyInsight>) {
                         InsightCategory.INFO -> Triple(Icons.Rounded.Info, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
                         InsightCategory.TREND -> Triple(Icons.AutoMirrored.Rounded.TrendingUp, MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f))
                     }
+                    val resolvedTitle = when (insight.type) {
+                        StudyInsightType.STREAK -> stringResource(R.string.insight_streak_title_fmt, insight.countArg)
+                        StudyInsightType.RETENTION_GOOD -> stringResource(R.string.insight_retention_good_title_fmt, insight.countArg)
+                        StudyInsightType.RETENTION_LOW -> stringResource(R.string.insight_retention_low_title_fmt, insight.countArg)
+                        StudyInsightType.LEECH -> stringResource(R.string.insight_leech_title_fmt, insight.countArg)
+                        StudyInsightType.SPIKE -> stringResource(R.string.insight_spike_title_fmt, insight.primaryArg, insight.secondaryArg)
+                        StudyInsightType.WEEKDAY -> {
+                            val localizedDay = DayOfWeek.entries.firstOrNull { it.name.equals(insight.primaryArg, ignoreCase = true) }
+                                ?.getDisplayName(TextStyle.FULL, Locale.getDefault()) ?: insight.primaryArg
+                            stringResource(R.string.insight_weekday_title_fmt, localizedDay)
+                        }
+                        null -> insight.title
+                    }
+                    val resolvedDesc = when (insight.type) {
+                        StudyInsightType.STREAK -> stringResource(R.string.insight_streak_desc)
+                        StudyInsightType.RETENTION_GOOD -> stringResource(R.string.insight_retention_good_desc)
+                        StudyInsightType.RETENTION_LOW -> stringResource(R.string.insight_retention_low_desc)
+                        StudyInsightType.LEECH -> stringResource(R.string.insight_leech_desc_fmt, insight.primaryArg)
+                        StudyInsightType.SPIKE -> stringResource(R.string.insight_spike_desc_fmt, insight.countArg)
+                        StudyInsightType.WEEKDAY -> {
+                            val localizedDay = DayOfWeek.entries.firstOrNull { it.name.equals(insight.primaryArg, ignoreCase = true) }
+                                ?.getDisplayName(TextStyle.FULL, Locale.getDefault()) ?: insight.primaryArg
+                            stringResource(R.string.insight_weekday_desc_fmt, localizedDay)
+                        }
+                        null -> insight.description
+                    }
 
                     Row(
                         modifier = Modifier
@@ -1552,9 +1682,9 @@ fun StudyInsightsCard(insights: List<StudyInsight>) {
                         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(insight.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                            Text(resolvedTitle, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                             Spacer(modifier = Modifier.height(2.dp))
-                            Text(insight.description, style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                            Text(resolvedDesc, style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                         }
                     }
                 }
@@ -1577,18 +1707,19 @@ fun LeechTopicsCard(leechTopics: List<Topic>) {
                 Icon(Icons.Rounded.ReportProblem, contentDescription = null, tint = tokens.overdueColor, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Topics Needing Reinforcement",
+                    text = stringResource(R.string.analytics_leech_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }
             Text(
-                text = "Repeatedly lapsed topics. Consider splitting notes into smaller concepts.",
+                text = stringResource(R.string.analytics_leech_subtitle),
                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val noProjStr = stringResource(R.string.project_none)
                 leechTopics.take(4).forEach { topic ->
                     Row(
                         modifier = Modifier
@@ -1602,7 +1733,7 @@ fun LeechTopicsCard(leechTopics: List<Topic>) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(topic.name, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
                             Text(
-                                text = String.format(Locale.US, "%s • %d reviews • Stability: %.1fd", topic.project ?: "No Project", topic.reviewCount, topic.stability),
+                                text = stringResource(R.string.analytics_leech_row_fmt, topic.project ?: noProjStr, topic.reviewCount, topic.stability),
                                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                             )
                         }
@@ -1647,11 +1778,11 @@ fun ReviewHistoryModalSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Review History (${logs.size})",
+                    text = stringResource(R.string.analytics_history_modal_title_fmt, logs.size),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close Review History")
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.analytics_history_modal_close))
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -1664,7 +1795,7 @@ fun ReviewHistoryModalSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No review sessions logged yet.",
+                        text = stringResource(R.string.analytics_history_empty),
                         style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
                 }
@@ -1695,7 +1826,7 @@ fun ReviewHistoryModalSheet(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = topicNames[log.taskId] ?: "Archived Topic",
+                                        text = topicNames[log.taskId] ?: stringResource(R.string.analytics_archived_topic),
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -1712,7 +1843,7 @@ fun ReviewHistoryModalSheet(
                                         color = rColor.copy(alpha = 0.14f)
                                     ) {
                                         Text(
-                                            text = rating.label,
+                                            text = stringResource(rating.labelResId),
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 color = rColor,

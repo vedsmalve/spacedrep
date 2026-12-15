@@ -31,10 +31,10 @@ class SpacedRepUiTest {
             }
 
             // 1. Verify 4-item bottom nav bar (NO Calendar tab in bottom bar)
-            composeTestRule.onNodeWithText("Home").assertIsDisplayed()
-            composeTestRule.onNodeWithText("Topics").assertIsDisplayed()
-            composeTestRule.onNodeWithText("Analytics").assertIsDisplayed()
-            composeTestRule.onNodeWithText("Settings").assertIsDisplayed()
+            composeTestRule.onNodeWithTag("nav_bar_home").assertIsDisplayed()
+            composeTestRule.onNodeWithTag("nav_bar_topics").assertIsDisplayed()
+            composeTestRule.onNodeWithTag("nav_bar_analytics").assertIsDisplayed()
+            composeTestRule.onNodeWithTag("nav_bar_settings").assertIsDisplayed()
             composeTestRule.onNodeWithContentDescription("Open Review Calendar").assertIsDisplayed()
 
             // 2. Navigate to Calendar via Home top-right icon & back
@@ -45,23 +45,23 @@ class SpacedRepUiTest {
             composeTestRule.waitForIdle()
 
             // 3. Navigate to Topics tab & verify Add Topic modal has Date Last Revised & Create Topic button
-            composeTestRule.onNodeWithText("Topics").performClick()
+            composeTestRule.onNodeWithTag("nav_bar_topics").performClick()
             composeTestRule.waitForIdle()
             composeTestRule.onNodeWithContentDescription("Add Topic").performClick()
             composeTestRule.waitForIdle()
             composeTestRule.onNodeWithText("Add Topic").assertIsDisplayed()
-            composeTestRule.onNodeWithText("Date Last Revised").performScrollTo().assertIsDisplayed()
+            composeTestRule.onAllNodesWithText("Date Last Revised").onFirst().performScrollTo().assertIsDisplayed()
             composeTestRule.onNodeWithText("Create Topic").performScrollTo().assertIsDisplayed()
             Espresso.pressBack()
             composeTestRule.waitForIdle()
 
             // 4. Navigate to Analytics tab & check Heatmap card
-            composeTestRule.onNodeWithText("Analytics").performClick()
+            composeTestRule.onNodeWithTag("nav_bar_analytics").performClick()
             composeTestRule.waitForIdle()
             composeTestRule.onNodeWithText("Study Activity Heatmap").performScrollTo().assertIsDisplayed()
 
             // 5. Navigate to Settings tab & verify Appearance, Notifications, Privacy, Credits, ZERO Monetization
-            composeTestRule.onNode(hasText("Settings") and hasClickAction()).performClick()
+            composeTestRule.onNodeWithTag("nav_bar_settings").performClick()
             composeTestRule.waitForIdle()
             composeTestRule.onNodeWithText("Appearance & Personalization").performScrollTo().assertIsDisplayed()
             composeTestRule.onNodeWithText("Notifications & Sounds").performScrollTo().assertIsDisplayed()
@@ -90,11 +90,15 @@ class SpacedRepUiTest {
             composeTestRule.onNodeWithContentDescription("Back").performClick()
             composeTestRule.waitForIdle()
 
-            // Scroll to Developer Credits Footer & verify exact wording
+            // Open About & Support -> verify Developer Credits & exact wording -> return
+            composeTestRule.onNodeWithText("About & Support").performScrollTo().performClick()
+            composeTestRule.waitForIdle()
             composeTestRule.onNodeWithText("Dedicated to all lifelong learners.").performScrollTo().assertIsDisplayed()
             composeTestRule.onNodeWithText("Developed by Ved").assertIsDisplayed()
             composeTestRule.onAllNodesWithText("vedsmalve@yahoo.com").onLast().assertIsDisplayed()
-            composeTestRule.onNodeWithText("Made with Love in India").assertIsDisplayed()
+            composeTestRule.onNodeWithText("Made with", substring = true).assertIsDisplayed()
+            composeTestRule.onNodeWithContentDescription("Back").performClick()
+            composeTestRule.waitForIdle()
 
             // Open Privacy Policy & Terms & return
             composeTestRule.onAllNodesWithText("Privacy Policy").onFirst().performScrollTo().performClick()

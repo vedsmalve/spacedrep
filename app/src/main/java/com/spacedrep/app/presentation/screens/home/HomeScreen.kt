@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,10 +22,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.spacedrep.app.R
 import com.spacedrep.app.core.theme.*
 import com.spacedrep.app.presentation.TasksViewModel
 import com.spacedrep.app.presentation.components.*
@@ -74,23 +77,13 @@ fun HomeScreen(
                 title = {
                     val compactBrand = adaptive.isNarrowPhone && adaptive.isExtremeFontScale
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(if (compactBrand) 28.dp else 32.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.primary),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.AutoAwesome,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(if (compactBrand) 16.dp else 18.dp)
-                            )
-                        }
+                        SpacedRepLogoMark(
+                            size = if (compactBrand) 28.dp else 32.dp,
+                            cornerRadius = 8.dp
+                        )
                         Spacer(modifier = Modifier.width(if (compactBrand) 6.dp else 10.dp))
                         Text(
-                            text = "SpacedRep",
+                            text = stringResource(R.string.app_name),
                             style = (if (compactBrand) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
                                 .copy(fontWeight = FontWeight.Bold),
                             maxLines = 1,
@@ -116,13 +109,13 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 Icons.Rounded.LocalFireDepartment,
-                                contentDescription = "Current Study Streak ${analyticsData.currentStreak} days",
+                                contentDescription = stringResource(R.string.cd_streak_days, analyticsData.currentStreak),
                                 tint = RatingHardColor,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "${analyticsData.currentStreak}d",
+                                text = stringResource(R.string.home_streak_pill_fmt, analyticsData.currentStreak),
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = RatingHardColor
@@ -135,7 +128,7 @@ fun HomeScreen(
                         haptic()
                         onNavigateToCalendar()
                     }) {
-                        Icon(Icons.Rounded.CalendarMonth, contentDescription = "Open Review Calendar")
+                        Icon(Icons.Rounded.CalendarMonth, contentDescription = stringResource(R.string.cd_open_review_calendar))
                     }
                     Spacer(modifier = Modifier.width(2.dp))
                     HomeHeartButton(
@@ -178,7 +171,7 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Overdue (${overdueTopics.size})",
+                                text = stringResource(R.string.home_overdue_fmt, overdueTopics.size),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = tokens.overdueColor
@@ -211,7 +204,7 @@ fun HomeScreen(
                 if (todayTopics.isNotEmpty()) {
                     item {
                         Text(
-                            text = "Due Today (${todayTopics.size})",
+                            text = stringResource(R.string.home_due_today_fmt, todayTopics.size),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
@@ -331,7 +324,7 @@ fun HomeScreen(
                                 if (analyticsData.projectBreakdowns.isNotEmpty()) {
                                     item {
                                         Text(
-                                            text = "Projects Overview",
+                                            text = stringResource(R.string.home_projects_overview),
                                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                                         )
                                     }
@@ -407,7 +400,7 @@ fun HomeScreen(
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = "Overdue (${overdueTopics.size})",
+                                            text = stringResource(R.string.home_overdue_fmt, overdueTopics.size),
                                             style = MaterialTheme.typography.titleMedium.copy(
                                                 fontWeight = FontWeight.Bold,
                                                 color = tokens.overdueColor
@@ -439,7 +432,7 @@ fun HomeScreen(
                             if (todayTopics.isNotEmpty()) {
                                 item {
                                     Text(
-                                        text = "Due Today (${todayTopics.size})",
+                                        text = stringResource(R.string.home_due_today_fmt, todayTopics.size),
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                                     )
                                 }
@@ -469,7 +462,7 @@ fun HomeScreen(
                             if (analyticsData.projectBreakdowns.isNotEmpty()) {
                                 item {
                                     Text(
-                                        text = "Projects Overview",
+                                        text = stringResource(R.string.home_projects_overview),
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                                     )
                                 }
@@ -527,7 +520,7 @@ private fun HomeProjectCard(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "$totalTopics topics • ${masteryPercentage.toInt()}%",
+                text = stringResource(R.string.home_project_card_meta_fmt, totalTopics, masteryPercentage.toInt()),
                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -558,7 +551,9 @@ fun HomeHeroCard(
     val activeContent = MaterialTheme.colorScheme.onPrimary
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .tourTarget(TourStep.HOME_DASHBOARD),
         shape = RoundedCornerShape(tokens.cardCornerRadius + 4.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (dueCount > 0) activeContainer else MaterialTheme.colorScheme.surface
@@ -574,13 +569,17 @@ fun HomeHeroCard(
                 ) {
                     Column(modifier = Modifier.weight(1f, fill = false)) {
                         Text(
-                            text = "Today's Study Load",
+                            text = stringResource(R.string.home_todays_study_load),
                             color = activeContent.copy(alpha = 0.82f),
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "$dueCount ${if (dueCount == 1) "Review" else "Reviews"} Due",
+                            text = if (dueCount == 1) {
+                                stringResource(R.string.home_review_due_singular, dueCount)
+                            } else {
+                                stringResource(R.string.home_review_due_plural, dueCount)
+                            },
                             color = activeContent,
                             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
                         )
@@ -592,7 +591,7 @@ fun HomeHeroCard(
                             color = RatingAgainColor
                         ) {
                             Text(
-                                text = "$overdueCount Overdue",
+                                text = stringResource(R.string.home_overdue_badge_fmt, overdueCount),
                                 color = androidx.compose.ui.graphics.Color.White,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -607,7 +606,8 @@ fun HomeHeroCard(
                     onClick = onStartSession,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 48.dp),
+                        .heightIn(min = 48.dp)
+                        .tourTarget(TourStep.RATE_REVIEW),
                     contentPadding = PaddingValues(vertical = 10.dp, horizontal = 16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = activeContent,
@@ -618,38 +618,30 @@ fun HomeHeroCard(
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Start Review Session",
+                        text = stringResource(R.string.home_start_review_session),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 }
             } else if (allTopicsCount == 0) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tourTarget(TourStep.RATE_REVIEW),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
+                    SpacedRepLogoMark(
+                        size = 52.dp,
+                        cornerRadius = 14.dp
+                    )
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "Welcome to SpacedRep",
+                        text = stringResource(R.string.home_welcome_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "You haven't added any study topics yet. Add your first topic to start FSRS scheduling.",
+                        text = stringResource(R.string.home_welcome_empty_desc),
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -663,12 +655,17 @@ fun HomeHeroCard(
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Add First Topic", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                        Text(
+                            stringResource(R.string.home_add_first_topic),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                        )
                     }
                 }
             } else {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tourTarget(TourStep.RATE_REVIEW),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -683,11 +680,11 @@ fun HomeHeroCard(
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "All Caught Up!",
+                            text = stringResource(R.string.home_all_caught_up),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                         Text(
-                            text = "No reviews scheduled for today. Keep up the steady momentum!",
+                            text = stringResource(R.string.home_all_caught_up_desc),
                             style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
@@ -720,7 +717,7 @@ fun HomeWeeklyMiniForecast(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "7-Day Scheduled Workload",
+                    text = stringResource(R.string.home_7day_workload),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -728,19 +725,22 @@ fun HomeWeeklyMiniForecast(
                     modifier = Modifier.weight(1f)
                 )
                 Icon(
-                    Icons.Rounded.ChevronRight,
-                    contentDescription = "Open Calendar",
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = stringResource(R.string.action_open_calendar),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
             val days = remember(forecast) { forecast.take(7) }
-            val approxCardWidth = (adaptive.windowWidthDp - adaptive.horizontalGutter * 2 - tokens.cardPadding * 2).coerceAtLeast(240.dp)
+            val paneWidth = if (adaptive.useTwoPane) adaptive.windowWidthDp * 0.45f else adaptive.windowWidthDp
+            val approxCardWidth = (paneWidth - adaptive.horizontalGutter * 2 - tokens.cardPadding * 2).coerceAtLeast(220.dp)
             val perColWidth = approxCardWidth / days.size.coerceAtLeast(1)
             val useSingleChar = (perColWidth < 36.dp && adaptive.effectiveFontScale >= 1.25f) ||
                 adaptive.effectiveFontScale >= 1.6f
             val useShortToday = perColWidth < 46.dp || adaptive.isHighFontScale
+            val todayFull = stringResource(R.string.home_day_today)
+            val todayShort = stringResource(R.string.home_day_today_short)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -749,9 +749,9 @@ fun HomeWeeklyMiniForecast(
                 days.forEach { item ->
                     val compactLabel = when {
                         item.dayLabel.equals("Today", ignoreCase = true) -> when {
-                            useSingleChar -> "T"
-                            useShortToday -> "Tod"
-                            else -> item.dayLabel
+                            useSingleChar -> todayFull.take(1)
+                            useShortToday -> todayShort
+                            else -> todayFull
                         }
                         useSingleChar -> item.dayLabel.take(1)
                         else -> item.dayLabel
@@ -821,7 +821,7 @@ private fun HomeHeartButton(
     ) {
         Icon(
             imageVector = Icons.Rounded.Favorite,
-            contentDescription = "About & Support SpacedRep",
+            contentDescription = stringResource(R.string.cd_about_support),
             tint = heartColor,
             modifier = Modifier
                 .size(20.dp)

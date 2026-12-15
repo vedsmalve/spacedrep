@@ -10,8 +10,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,12 +19,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.spacedrep.app.R
 import com.spacedrep.app.core.theme.LocalSpacedRepAdaptiveInfo
 import com.spacedrep.app.core.theme.LocalSpacedRepTokens
 import com.spacedrep.app.core.theme.rememberHapticTrigger
@@ -36,6 +38,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,7 +60,8 @@ fun CalendarScreen(
     val currentMonth = remember(currentMonthString) { YearMonth.parse(currentMonthString) }
     val selectedDate = remember(selectedDateString) { LocalDate.parse(selectedDateString) }
 
-    val monthYearFormatter = remember { DateTimeFormatter.ofPattern("MMMM yyyy") }
+    val locale = Locale.getDefault()
+    val monthYearFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMMM yyyy", locale) }
     val isoFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 
     val countsMap = remember(dueCounts) {
@@ -73,12 +77,10 @@ fun CalendarScreen(
     }
 
     val today = remember { LocalDate.now(zoneId) }
-    val friendlyDateLabel = remember(selectedDate, today) {
-        when (selectedDate) {
-            today -> "Today, ${selectedDate.format(DateTimeFormatter.ofPattern("MMM d"))}"
-            today.plusDays(1) -> "Tomorrow, ${selectedDate.format(DateTimeFormatter.ofPattern("MMM d"))}"
-            else -> selectedDate.format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy"))
-        }
+    val friendlyDateLabel = when (selectedDate) {
+        today -> stringResource(R.string.cal_today_fmt, selectedDate.format(DateTimeFormatter.ofPattern("MMM d", locale)))
+        today.plusDays(1) -> stringResource(R.string.cal_tomorrow_fmt, selectedDate.format(DateTimeFormatter.ofPattern("MMM d", locale)))
+        else -> selectedDate.format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", locale))
     }
 
     @Composable
@@ -100,7 +102,7 @@ fun CalendarScreen(
                     haptic()
                     currentMonthString = currentMonth.minusMonths(1).toString()
                 }) {
-                    Icon(Icons.Rounded.ChevronLeft, contentDescription = "Previous Month")
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = stringResource(R.string.cd_previous_month))
                 }
 
                 Text(
@@ -114,7 +116,7 @@ fun CalendarScreen(
                     haptic()
                     currentMonthString = currentMonth.plusMonths(1).toString()
                 }) {
-                    Icon(Icons.Rounded.ChevronRight, contentDescription = "Next Month")
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = stringResource(R.string.cd_next_month))
                 }
             }
 
@@ -124,7 +126,15 @@ fun CalendarScreen(
                     .fillMaxWidth()
                     .padding(horizontal = adaptive.horizontalGutter)
             ) {
-                listOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa").forEach { day ->
+                listOf(
+                    stringResource(R.string.cal_day_su),
+                    stringResource(R.string.cal_day_mo),
+                    stringResource(R.string.cal_day_tu),
+                    stringResource(R.string.cal_day_we),
+                    stringResource(R.string.cal_day_th),
+                    stringResource(R.string.cal_day_fr),
+                    stringResource(R.string.cal_day_sa)
+                ).forEach { day ->
                     Text(
                         text = day,
                         modifier = Modifier.weight(1f),
@@ -169,7 +179,7 @@ fun CalendarScreen(
         ) {
             item {
                 Text(
-                    text = "Scheduled for $friendlyDateLabel",
+                    text = stringResource(R.string.cal_scheduled_for_fmt, friendlyDateLabel),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier.padding(horizontal = horizontalPad)
                 )
@@ -183,7 +193,7 @@ fun CalendarScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "No topics scheduled for this day",
+                            text = stringResource(R.string.cal_empty_day),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -212,11 +222,11 @@ fun CalendarScreen(
         topBar = {
             TopAppBar(
                 windowInsets = adaptiveTopBarInsets(),
-                title = { Text("Calendar", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.nav_calendar), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     }
                 },
@@ -280,7 +290,7 @@ fun CalendarScreen(
                                 Spacer(modifier = Modifier.height(12.dp))
 
                                 Text(
-                                    text = "Scheduled for $friendlyDateLabel",
+                                    text = stringResource(R.string.cal_scheduled_for_fmt, friendlyDateLabel),
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     modifier = Modifier.padding(horizontal = adaptive.horizontalGutter)
                                 )
@@ -297,7 +307,7 @@ fun CalendarScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = "No topics scheduled for this day",
+                                            text = stringResource(R.string.cal_empty_day),
                                             style = MaterialTheme.typography.bodyMedium.copy(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -367,6 +377,8 @@ fun MonthCalendarGrid(
                         val isToday = (cellDate == today)
                         val reviewCount = countsMap[dateKey] ?: 0
 
+                        val cellA11yLabel = stringResource(R.string.cal_day_accessibility_fmt, dateKey, reviewCount)
+
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -387,7 +399,7 @@ fun MonthCalendarGrid(
                                     )
                                     .clickable { onDateSelected(cellDate) }
                                     .semantics {
-                                        contentDescription = "$dateKey, $reviewCount topics scheduled"
+                                        contentDescription = cellA11yLabel
                                     },
                                 contentAlignment = Alignment.Center
                             ) {

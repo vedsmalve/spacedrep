@@ -16,12 +16,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.spacedrep.app.BuildConfig
+import com.spacedrep.app.R
 import com.spacedrep.app.core.theme.LocalSpacedRepTokens
 import com.spacedrep.app.service.update.ApkInstallerHelper
 import com.spacedrep.app.service.update.DownloadState
@@ -51,7 +53,11 @@ fun UpdateAvailableDialog(
                     showPermissionPrompt = false
                     ApkInstallerHelper.launchSystemInstaller(context, downloadState.apkFile)
                         .onFailure { err ->
-                            Toast.makeText(context, "Installer error: ${err.localizedMessage}", Toast.LENGTH_LONG).show()
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.update_installer_err_fmt, err.localizedMessage ?: ""),
+                                Toast.LENGTH_LONG
+                            ).show()
                         }
                 }
             }
@@ -60,11 +66,12 @@ fun UpdateAvailableDialog(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val sizeText = remember(metadata.apkSizeBytes) {
+    val universalLabel = stringResource(R.string.update_universal_apk)
+    val sizeText = remember(metadata.apkSizeBytes, universalLabel) {
         if (metadata.apkSizeBytes > 0L) {
             String.format(Locale.US, "%.1f MB", metadata.apkSizeBytes / (1024.0 * 1024.0))
         } else {
-            "Universal APK"
+            universalLabel
         }
     }
 
@@ -84,7 +91,7 @@ fun UpdateAvailableDialog(
         },
         title = {
             Text(
-                text = "Update Available: v${metadata.versionName}",
+                text = stringResource(R.string.update_title_fmt, metadata.versionName),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
             )
         },
@@ -103,22 +110,22 @@ fun UpdateAvailableDialog(
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "New Version: v${metadata.versionName} (Build ${metadata.versionCode})",
+                            text = stringResource(R.string.update_new_version_fmt, metadata.versionName, metadata.versionCode),
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                         )
                         Text(
-                            text = "Current Version: v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                            text = stringResource(R.string.update_cur_version_fmt, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                             style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                         Text(
-                            text = "Package Size: $sizeText",
+                            text = stringResource(R.string.update_package_size_fmt, sizeText),
                             style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
                 }
 
                 Text(
-                    text = "Release Notes",
+                    text = stringResource(R.string.update_release_notes),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                 )
                 Text(
@@ -134,7 +141,7 @@ fun UpdateAvailableDialog(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            text = "Downloading... ${downloadState.progressPercent}%",
+                            text = stringResource(R.string.update_downloading_fmt, downloadState.progressPercent),
                             style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.primary)
                         )
                     }
@@ -142,7 +149,7 @@ fun UpdateAvailableDialog(
                         Spacer(modifier = Modifier.height(4.dp))
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         Text(
-                            text = "Verifying SHA-256 checksum & package integrity...",
+                            text = stringResource(R.string.update_verifying),
                             style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.primary)
                         )
                     }
@@ -160,9 +167,9 @@ fun UpdateAvailableDialog(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = if (showPermissionPrompt && !canInstall) {
-                                        "Android requires permission to install updates from SpacedRep. Tap 'Allow Permission' below, then return."
+                                        stringResource(R.string.update_perm_needed)
                                     } else {
-                                        "Verified and ready to install. System installer will ask for your confirmation."
+                                        stringResource(R.string.update_verified_ready)
                                     },
                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
                                 )
@@ -196,7 +203,7 @@ fun UpdateAvailableDialog(
                         Icon(Icons.Rounded.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Permission is only requested for installing verified SpacedRep releases.",
+                            text = stringResource(R.string.update_perm_disclaimer),
                             style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
@@ -207,7 +214,7 @@ fun UpdateAvailableDialog(
             when (downloadState) {
                 is DownloadState.Idle -> {
                     Button(onClick = onStartDownload) {
-                        Text("Update", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.action_update), fontWeight = FontWeight.Bold)
                     }
                 }
                 is DownloadState.Failed -> {
@@ -215,7 +222,7 @@ fun UpdateAvailableDialog(
                         onResetDownloadError()
                         onStartDownload()
                     }) {
-                        Text("Retry", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.action_retry), fontWeight = FontWeight.Bold)
                     }
                 }
                 is DownloadState.ReadyToInstall -> {
@@ -224,16 +231,20 @@ fun UpdateAvailableDialog(
                             showPermissionPrompt = true
                             context.startActivity(ApkInstallerHelper.buildUnknownSourcesSettingsIntent(context))
                         }) {
-                            Text("Allow Permission", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.update_allow_perm), fontWeight = FontWeight.Bold)
                         }
                     } else {
                         Button(onClick = {
                             ApkInstallerHelper.launchSystemInstaller(context, downloadState.apkFile)
                                 .onFailure { err ->
-                                    Toast.makeText(context, "Installer error: ${err.localizedMessage}", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.update_installer_err_fmt, err.localizedMessage ?: ""),
+                                        Toast.LENGTH_LONG
+                                    ).show()
                                 }
                         }) {
-                            Text("Install Update", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.update_install_now), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -243,7 +254,7 @@ fun UpdateAvailableDialog(
         dismissButton = {
             if (downloadState !is DownloadState.Downloading && downloadState !is DownloadState.Verifying) {
                 TextButton(onClick = onDismiss) {
-                    Text("Later")
+                    Text(stringResource(R.string.action_later))
                 }
             }
         }

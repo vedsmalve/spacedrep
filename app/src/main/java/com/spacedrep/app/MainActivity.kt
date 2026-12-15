@@ -1,12 +1,13 @@
 package com.spacedrep.app
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -17,22 +18,27 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.*
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.navigation.compose.*
+import com.spacedrep.app.core.localization.SupportedLanguages
 import com.spacedrep.app.core.theme.FoldingFeatureInfo
 import com.spacedrep.app.core.theme.LocalSpacedRepAdaptiveInfo
 import com.spacedrep.app.core.theme.LocalSpacedRepTokens
@@ -42,14 +48,19 @@ import com.spacedrep.app.core.theme.rememberHapticTrigger
 import com.spacedrep.app.presentation.TasksViewModel
 import com.spacedrep.app.presentation.components.AddEditTopicSheet
 import com.spacedrep.app.presentation.components.ConfidenceRatingSheet
+import com.spacedrep.app.presentation.components.LocalTourRegistry
 import com.spacedrep.app.presentation.components.SortFilterSheet
 import com.spacedrep.app.presentation.components.SortMode
+import com.spacedrep.app.presentation.components.SpotlightTourOverlay
+import com.spacedrep.app.presentation.components.TourStep
+import com.spacedrep.app.presentation.components.TourTargetRegistry
 import com.spacedrep.app.presentation.components.UpdateAvailableDialog
-import com.spacedrep.app.service.update.UpdateCheckResult
 import com.spacedrep.app.presentation.screens.about.AboutSupportScreen
 import com.spacedrep.app.presentation.screens.analytics.AnalyticsScreen
 import com.spacedrep.app.presentation.screens.calendar.CalendarScreen
+import com.spacedrep.app.presentation.screens.help.HelpGuideScreen
 import com.spacedrep.app.presentation.screens.home.HomeScreen
+import com.spacedrep.app.presentation.screens.language.LanguagePickerScreen
 import com.spacedrep.app.presentation.screens.legal.DataPrivacyInfoScreen
 import com.spacedrep.app.presentation.screens.legal.OpenSourceLicensesScreen
 import com.spacedrep.app.presentation.screens.legal.PrivacyPolicyScreen
@@ -60,6 +71,9 @@ import com.spacedrep.app.presentation.screens.settings.FsrsSettingsScreen
 import com.spacedrep.app.presentation.screens.settings.NotificationSettingsScreen
 import com.spacedrep.app.presentation.screens.settings.SettingsScreen
 import com.spacedrep.app.presentation.screens.tasks.TasksScreen
+import com.spacedrep.app.service.update.UpdateCheckResult
+import com.spacedrep.app.service.widget.SpacedRepDueWidgetProvider
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 sealed class Screen(val route: String, val title: String) {
@@ -77,9 +91,18 @@ sealed class Screen(val route: String, val title: String) {
     data object OpenSourceLicenses : Screen("open_source_licenses", "Open-Source Licenses")
     data object AboutSupport : Screen("about_support", "About & Support")
     data object Onboarding : Screen("onboarding", "Onboarding")
+    data object HelpGuide : Screen("help_guide", "Help & User Guide")
+    data object LanguageSettings : Screen("language_settings", "Language")
 }
 
-class MainActivity : ComponentActivity() {
+data class WidgetLaunchCommand(
+    val id: Long,
+    val openHome: Boolean,
+    val projectKey: String? = null,
+    val uncategorized: Boolean = false
+)
+
+class MainActivity : AppCompatActivity() {
 
     private val app by lazy { application as SpacedRepApplication }
     private val viewModel: TasksViewModel by viewModels {
@@ -88,24 +111,62 @@ class MainActivity : ComponentActivity() {
             settingsRepository = app.settingsRepository,
             appearanceRepository = app.appearanceRepository,
             notificationSettingsRepository = app.notificationSettingsRepository,
-            updatePreferencesRepository = app.updatePreferencesRepository
+            updatePreferencesRepository = app.updatePreferencesRepository,
+            languageRepository = app.languageRepository,
+            onboardingTourRepository = app.onboardingTourRepository
         )
     }
 
+    private val pendingWidgetCommand = MutableStateFlow<WidgetLaunchCommand?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        splashScreen.setKeepOnScreenCondition { !app.startupReady.value }
         enableEdgeToEdge()
+        handleWidgetIntent(intent)
 
         setContent {
             val prefs = remember { getSharedPreferences("spacedrep_prefs", Context.MODE_PRIVATE) }
             val initialCompleted = remember { prefs.getBoolean("completed_onboarding", false) }
+            val widgetCmd by pendingWidgetCommand.collectAsState()
             SpacedRepAppRoot(
                 viewModel = viewModel,
                 initialCompletedOnboarding = initialCompleted,
                 onCompleteOnboarding = {
                     prefs.edit().putBoolean("completed_onboarding", true).apply()
-                }
+                },
+                widgetCommand = widgetCmd,
+                onConsumeWidgetCommand = { pendingWidgetCommand.value = null }
             )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleWidgetIntent(intent)
+    }
+
+    private fun handleWidgetIntent(intent: Intent?) {
+        val dest = intent?.getStringExtra(SpacedRepDueWidgetProvider.EXTRA_WIDGET_DESTINATION) ?: return
+        when (dest) {
+            SpacedRepDueWidgetProvider.DEST_PROJECT_DUE -> {
+                val proj = intent.getStringExtra(SpacedRepDueWidgetProvider.EXTRA_WIDGET_PROJECT)
+                val uncategorized = intent.getBooleanExtra(SpacedRepDueWidgetProvider.EXTRA_WIDGET_UNCATEGORIZED, false)
+                pendingWidgetCommand.value = WidgetLaunchCommand(
+                    id = System.nanoTime(),
+                    openHome = false,
+                    projectKey = proj,
+                    uncategorized = uncategorized
+                )
+            }
+            SpacedRepDueWidgetProvider.DEST_HOME -> {
+                pendingWidgetCommand.value = WidgetLaunchCommand(
+                    id = System.nanoTime(),
+                    openHome = true
+                )
+            }
         }
     }
 }
@@ -115,13 +176,19 @@ fun SpacedRepAppRoot(
     viewModel: TasksViewModel,
     initialCompletedOnboarding: Boolean = true,
     onCompleteOnboarding: () -> Unit = {},
-    forcedFoldingFeature: FoldingFeatureInfo? = null
+    forcedFoldingFeature: FoldingFeatureInfo? = null,
+    widgetCommand: WidgetLaunchCommand? = null,
+    onConsumeWidgetCommand: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
     val settings by viewModel.settings.collectAsState()
     val appearance by viewModel.appearanceSettings.collectAsState()
     val dueTopics by viewModel.dueTopics.collectAsState()
+    val languagePrefs by viewModel.languagePreferences.collectAsState()
+    val tourPrefs by viewModel.tourPreferences.collectAsState()
+    val isTourReplay by viewModel.isTourReplayActive.collectAsState()
+
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -137,20 +204,71 @@ fun SpacedRepAppRoot(
         }
     }
 
-    var hasCompletedOnboarding by remember { mutableStateOf(initialCompletedOnboarding) }
+    LaunchedEffect(widgetCommand?.id) {
+        val cmd = widgetCommand ?: return@LaunchedEffect
+        navController.popBackStack(Screen.Home.route, inclusive = false)
+        if (cmd.openHome) {
+            viewModel.clearWidgetProjectFilters()
+            pagerState.scrollToPage(0)
+        } else {
+            viewModel.selectProjectFromWidget(cmd.projectKey, cmd.uncategorized)
+            pagerState.scrollToPage(1)
+        }
+        onConsumeWidgetCommand()
+    }
 
-    SpacedRepTheme(appearance = appearance) {
-        ProvideSpacedRepAdaptiveInfo(
-            appFontScaleMultiplier = appearance.fontSizeOption.multiplier,
-            forcedFoldingFeature = forcedFoldingFeature
-        ) {
-            val tokens = LocalSpacedRepTokens.current
-            val adaptive = LocalSpacedRepAdaptiveInfo.current
-            val haptic = rememberHapticTrigger()
-            val navBackStackEntry by navController.currentBackStackEntryAsState()
-            val currentRoute = navBackStackEntry?.destination?.route
-            val isPrimaryDestination = currentRoute == Screen.Home.route || currentRoute == null
-            val showNavChrome = isPrimaryDestination
+    var hasCompletedOnboarding by remember { mutableStateOf(initialCompletedOnboarding) }
+    val showFirstLaunchLanguagePicker = !initialCompletedOnboarding && !languagePrefs.hasCompletedLanguageSelection
+
+    val isTourActive = !showFirstLaunchLanguagePicker &&
+        (isTourReplay || (!initialCompletedOnboarding && tourPrefs.initialized && !tourPrefs.hasCompletedOrSkippedTour))
+    var tourStepIndex by rememberSaveable(isTourActive) { mutableIntStateOf(0) }
+    val tourRegistry = remember { TourTargetRegistry() }
+
+    LaunchedEffect(isTourActive, tourStepIndex) {
+        if (isTourActive) {
+            val steps = TourStep.entries
+            val targetPage = steps[tourStepIndex.coerceIn(0, steps.lastIndex)].requiredPagerPage
+            if (pagerState.currentPage != targetPage) {
+                pagerState.animateScrollToPage(targetPage)
+            }
+        }
+    }
+
+    val systemDir = LocalLayoutDirection.current
+    val resolvedLayoutDirection = if (SupportedLanguages.isRtl(languagePrefs.selectedLanguageTag)) {
+        LayoutDirection.Rtl
+    } else {
+        systemDir
+    }
+
+    CompositionLocalProvider(
+        LocalLayoutDirection provides resolvedLayoutDirection,
+        LocalTourRegistry provides tourRegistry
+    ) {
+        SpacedRepTheme(appearance = appearance) {
+            ProvideSpacedRepAdaptiveInfo(
+                appFontScaleMultiplier = appearance.fontSizeOption.multiplier,
+                forcedFoldingFeature = forcedFoldingFeature
+            ) {
+                if (showFirstLaunchLanguagePicker) {
+                    LanguagePickerScreen(
+                        currentLanguageTag = languagePrefs.selectedLanguageTag,
+                        isFirstLaunch = true,
+                        onSelectLanguage = { tag ->
+                            viewModel.selectLanguage(tag, applyToAppCompat = true)
+                        }
+                    )
+                    return@ProvideSpacedRepAdaptiveInfo
+                }
+
+                val tokens = LocalSpacedRepTokens.current
+                val adaptive = LocalSpacedRepAdaptiveInfo.current
+                val haptic = rememberHapticTrigger()
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = navBackStackEntry?.destination?.route
+                val isPrimaryDestination = currentRoute == Screen.Home.route || currentRoute == null
+                val showNavChrome = isPrimaryDestination
 
             fun navigatePagerTab(pageIndex: Int) {
                 haptic()
@@ -163,8 +281,15 @@ fun SpacedRepAppRoot(
                 }
             }
 
+            // Dismiss active interactive spotlight tour on system back press
+            BackHandler(enabled = isTourActive && isPrimaryDestination) {
+                onCompleteOnboarding()
+                hasCompletedOnboarding = true
+                viewModel.skipTour()
+            }
+
             // BackHandler on top-level tabs: return to Home (page 0) before exiting
-            BackHandler(enabled = isPrimaryDestination && pagerState.currentPage != 0) {
+            BackHandler(enabled = !isTourActive && isPrimaryDestination && pagerState.currentPage != 0) {
                 navigatePagerTab(0)
             }
 
@@ -226,6 +351,8 @@ fun SpacedRepAppRoot(
                                         onNavigateToAppearance = { navController.navigate(Screen.AppearanceSettings.route) },
                                         onNavigateToNotifications = { navController.navigate(Screen.NotificationSettings.route) },
                                         onNavigateToOnboarding = { navController.navigate(Screen.Onboarding.route) },
+                                        onNavigateToHelpGuide = { navController.navigate(Screen.HelpGuide.route) },
+                                        onNavigateToLanguage = { navController.navigate(Screen.LanguageSettings.route) },
                                         onNavigateToPrivacyPolicy = { navController.navigate(Screen.PrivacyPolicy.route) },
                                         onNavigateToTerms = { navController.navigate(Screen.Terms.route) },
                                         onNavigateToDataPrivacy = { navController.navigate(Screen.DataPrivacyInfo.route) },
@@ -286,6 +413,29 @@ fun SpacedRepAppRoot(
                                 onBack = { navController.popBackStack() }
                             )
                         }
+
+                        composable(Screen.HelpGuide.route) {
+                            HelpGuideScreen(
+                                onReplayTour = {
+                                    navController.popBackStack(Screen.Home.route, inclusive = false)
+                                    coroutineScope.launch { pagerState.scrollToPage(0) }
+                                    viewModel.startTourReplay()
+                                },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+
+                        composable(Screen.LanguageSettings.route) {
+                            LanguagePickerScreen(
+                                currentLanguageTag = languagePrefs.selectedLanguageTag,
+                                isFirstLaunch = false,
+                                onSelectLanguage = { tag ->
+                                    viewModel.selectLanguage(tag, applyToAppCompat = true)
+                                    navController.popBackStack()
+                                },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
                     }
 
                     SnackbarHost(
@@ -303,7 +453,13 @@ fun SpacedRepAppRoot(
                 }
             }
 
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { coords ->
+                        tourRegistry.rootOriginWindowPx = coords.positionInWindow()
+                    }
+            ) {
                 if (adaptive.useNavigationRail) {
                     Row(
                         modifier = Modifier
@@ -370,7 +526,7 @@ fun SpacedRepAppRoot(
                     targetRetention = settings.requestRetention,
                     maxInterval = settings.maximumInterval,
                     onRatingSelected = { rating ->
-                        viewModel.submitRating(topic, rating)
+                        viewModel.submitRating(topic, rating, appContext)
                     },
                     onDismiss = {
                         viewModel.activeRatingTopic.value = null
@@ -434,7 +590,7 @@ fun SpacedRepAppRoot(
                         viewModel.rescheduleTopic(t.id, date, appContext)
                     },
                     onResetProgress = { t ->
-                        viewModel.resetTopicProgress(t.id)
+                        viewModel.resetTopicProgress(t.id, appContext)
                     },
                     onDismiss = {
                         viewModel.activeEditTopic.value = null
@@ -480,7 +636,28 @@ fun SpacedRepAppRoot(
                     onResetDownloadError = { viewModel.resetUpdateDownloadError() }
                 )
             }
+            if (isTourActive && isPrimaryDestination) {
+                SpotlightTourOverlay(
+                    stepIndex = tourStepIndex,
+                    registry = tourRegistry,
+                    onNext = {
+                        if (tourStepIndex >= TourStep.entries.lastIndex) {
+                            onCompleteOnboarding()
+                            hasCompletedOnboarding = true
+                            viewModel.completeTour()
+                        } else {
+                            tourStepIndex++
+                        }
+                    },
+                    onSkip = {
+                        onCompleteOnboarding()
+                        hasCompletedOnboarding = true
+                        viewModel.skipTour()
+                    }
+                )
+            }
         }
+    }
     }
 }
 
@@ -512,34 +689,34 @@ private fun SpacedRepBottomNavigationBar(
                 DueCountNavIcon(
                     dueCount = dueCount,
                     icon = Icons.Rounded.Home,
-                    contentDescription = "Home"
+                    contentDescription = stringResource(R.string.nav_home)
                 )
             },
-            label = { Text("Home", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            label = { Text(stringResource(R.string.nav_home), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             colors = itemColors
         )
         NavigationBarItem(
             selected = currentPage == 1,
             onClick = { onSelectPage(1) },
             modifier = Modifier.testTag("nav_bar_topics"),
-            icon = { Icon(Icons.AutoMirrored.Rounded.ViewList, contentDescription = "Topics") },
-            label = { Text("Topics", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            icon = { Icon(Icons.AutoMirrored.Rounded.ViewList, contentDescription = stringResource(R.string.nav_topics)) },
+            label = { Text(stringResource(R.string.nav_topics), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             colors = itemColors
         )
         NavigationBarItem(
             selected = currentPage == 2,
             onClick = { onSelectPage(2) },
             modifier = Modifier.testTag("nav_bar_analytics"),
-            icon = { Icon(Icons.Rounded.Insights, contentDescription = "Analytics") },
-            label = { Text("Analytics", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            icon = { Icon(Icons.Rounded.Insights, contentDescription = stringResource(R.string.nav_analytics)) },
+            label = { Text(stringResource(R.string.nav_analytics), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             colors = itemColors
         )
         NavigationBarItem(
             selected = currentPage == 3,
             onClick = { onSelectPage(3) },
             modifier = Modifier.testTag("nav_bar_settings"),
-            icon = { Icon(Icons.Rounded.Settings, contentDescription = "Settings") },
-            label = { Text("Settings", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            icon = { Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.nav_settings)) },
+            label = { Text(stringResource(R.string.nav_settings), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             colors = itemColors
         )
     }
@@ -582,10 +759,10 @@ private fun SpacedRepNavigationRail(
                     DueCountNavIcon(
                         dueCount = dueCount,
                         icon = Icons.Rounded.Home,
-                        contentDescription = "Home"
+                        contentDescription = stringResource(R.string.nav_home)
                     )
                 },
-                label = { Text("Home", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text(stringResource(R.string.nav_home), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 alwaysShowLabel = !isCompactHeight,
                 colors = itemColors
             )
@@ -593,8 +770,8 @@ private fun SpacedRepNavigationRail(
                 selected = currentPage == 1,
                 onClick = { onSelectPage(1) },
                 modifier = Modifier.testTag("nav_rail_topics"),
-                icon = { Icon(Icons.AutoMirrored.Rounded.ViewList, contentDescription = "Topics") },
-                label = { Text("Topics", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                icon = { Icon(Icons.AutoMirrored.Rounded.ViewList, contentDescription = stringResource(R.string.nav_topics)) },
+                label = { Text(stringResource(R.string.nav_topics), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 alwaysShowLabel = !isCompactHeight,
                 colors = itemColors
             )
@@ -602,8 +779,8 @@ private fun SpacedRepNavigationRail(
                 selected = currentPage == 2,
                 onClick = { onSelectPage(2) },
                 modifier = Modifier.testTag("nav_rail_analytics"),
-                icon = { Icon(Icons.Rounded.Insights, contentDescription = "Analytics") },
-                label = { Text("Analytics", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                icon = { Icon(Icons.Rounded.Insights, contentDescription = stringResource(R.string.nav_analytics)) },
+                label = { Text(stringResource(R.string.nav_analytics), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 alwaysShowLabel = !isCompactHeight,
                 colors = itemColors
             )
@@ -611,8 +788,8 @@ private fun SpacedRepNavigationRail(
                 selected = currentPage == 3,
                 onClick = { onSelectPage(3) },
                 modifier = Modifier.testTag("nav_rail_settings"),
-                icon = { Icon(Icons.Rounded.Settings, contentDescription = "Settings") },
-                label = { Text("Settings", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                icon = { Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.nav_settings)) },
+                label = { Text(stringResource(R.string.nav_settings), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 alwaysShowLabel = !isCompactHeight,
                 colors = itemColors
             )

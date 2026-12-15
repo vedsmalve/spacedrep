@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -30,11 +31,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.spacedrep.app.BuildConfig
+import com.spacedrep.app.R
+import com.spacedrep.app.core.localization.SupportedLanguages
 import com.spacedrep.app.core.theme.LocalSpacedRepAdaptiveInfo
 import com.spacedrep.app.core.theme.LocalSpacedRepTokens
 import com.spacedrep.app.core.theme.rememberHapticTrigger
 import com.spacedrep.app.presentation.TasksViewModel
 import com.spacedrep.app.presentation.components.*
+import com.spacedrep.app.presentation.localization.labelResId
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.text.DateFormat
@@ -50,6 +54,8 @@ fun SettingsScreen(
     onNavigateToAppearance: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     onNavigateToOnboarding: () -> Unit = {},
+    onNavigateToHelpGuide: () -> Unit = {},
+    onNavigateToLanguage: () -> Unit = {},
     onNavigateToPrivacyPolicy: () -> Unit = {},
     onNavigateToTerms: () -> Unit = {},
     onNavigateToDataPrivacy: () -> Unit = {},
@@ -61,10 +67,14 @@ fun SettingsScreen(
     val appearance by viewModel.appearanceSettings.collectAsState()
     val notifSettings by viewModel.notificationSettings.collectAsState()
     val updatePrefs by viewModel.updatePreferences.collectAsState()
+    val languagePrefs by viewModel.languagePreferences.collectAsState()
     val isCheckingUpdates by viewModel.isCheckingForUpdates.collectAsState()
     val tokens = LocalSpacedRepTokens.current
     val adaptive = LocalSpacedRepAdaptiveInfo.current
     val haptic = rememberHapticTrigger()
+    val currentLanguage = remember(languagePrefs.selectedLanguageTag) {
+        SupportedLanguages.findByTag(languagePrefs.selectedLanguageTag)
+    }
 
     var showDeleteDataConfirm by rememberSaveable { mutableStateOf(false) }
     var showPasteRestoreDialog by rememberSaveable { mutableStateOf(false) }
@@ -82,9 +92,13 @@ fun SettingsScreen(
                 context.contentResolver.openOutputStream(uri)?.use { out ->
                     out.write(json.toByteArray(Charsets.UTF_8))
                 }
-                Toast.makeText(context, "Backup file saved successfully.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.toast_backup_saved), Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Toast.makeText(context, "Failed to save backup: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.toast_backup_save_failed_fmt, e.localizedMessage ?: ""),
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
     }
@@ -103,27 +117,34 @@ fun SettingsScreen(
                     }
                 }
             } catch (e: Exception) {
-                Toast.makeText(context, "Unable to read file: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.toast_backup_read_failed_fmt, e.localizedMessage ?: ""),
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
     }
 
-
-
+    val dailyLabel = stringResource(R.string.settings_notif_short_daily)
+    val generalLabel = stringResource(R.string.settings_notif_short_general)
+    val topicLabel = stringResource(R.string.settings_notif_short_topic)
     val activeNotifSummary = buildList {
-        if (notifSettings.dailySummary.enabled) add("Daily")
-        if (notifSettings.generalStudy.enabled) add("General")
-        if (notifSettings.topicReminders.enabled) add("Topic")
+        if (notifSettings.dailySummary.enabled) add(dailyLabel)
+        if (notifSettings.generalStudy.enabled) add(generalLabel)
+        if (notifSettings.topicReminders.enabled) add(topicLabel)
     }.let { list ->
-        if (list.isEmpty()) "All reminder categories muted"
-        else "Active: ${list.joinToString(", ")}"
+        if (list.isEmpty()) stringResource(R.string.settings_notif_muted)
+        else stringResource(R.string.settings_notif_active_fmt, list.joinToString(", "))
     }
 
     @Composable
     fun PrimarySettingsGroup() {
-        SettingsGroupHeader(title = "Personalization & Reminders")
+        SettingsGroupHeader(title = stringResource(R.string.settings_group_personalization))
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .tourTarget(TourStep.SETTINGS),
             shape = RoundedCornerShape(tokens.cardCornerRadius),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, tokens.palette.border),
@@ -131,9 +152,24 @@ fun SettingsScreen(
         ) {
             Column {
                 SettingsNavigationRow(
+                    icon = Icons.Rounded.Translate,
+                    title = stringResource(R.string.lang_settings_row_title),
+                    subtitle = stringResource(R.string.lang_settings_row_subtitle, currentLanguage.nativeName),
+                    onClick = {
+                        haptic()
+                        onNavigateToLanguage()
+                    }
+                )
+                HorizontalDivider(color = tokens.palette.border, modifier = Modifier.padding(horizontal = 16.dp))
+                SettingsNavigationRow(
                     icon = Icons.Rounded.Palette,
-                    title = "Appearance & Personalization",
-                    subtitle = "${appearance.themePreset.displayName} • ${appearance.themeMode.name.lowercase().replaceFirstChar { it.uppercase() }} • ${appearance.fontSizeOption.label} text",
+                    title = stringResource(R.string.settings_appearance_title),
+                    subtitle = stringResource(
+                        R.string.settings_appearance_sub_fmt,
+                        stringResource(appearance.themePreset.labelResId),
+                        stringResource(appearance.themeMode.labelResId),
+                        stringResource(appearance.fontSizeOption.labelResId)
+                    ),
                     onClick = {
                         haptic()
                         onNavigateToAppearance()
@@ -142,7 +178,7 @@ fun SettingsScreen(
                 HorizontalDivider(color = tokens.palette.border, modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsNavigationRow(
                     icon = Icons.Rounded.NotificationsActive,
-                    title = "Notifications & Sounds",
+                    title = stringResource(R.string.settings_notifications_title),
                     subtitle = activeNotifSummary,
                     onClick = {
                         haptic()
@@ -154,7 +190,7 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(tokens.sectionSpacing + 4.dp))
 
-        SettingsGroupHeader(title = "Spaced Repetition & Guides")
+        SettingsGroupHeader(title = stringResource(R.string.settings_group_sr_guides))
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(tokens.cardCornerRadius),
@@ -165,8 +201,12 @@ fun SettingsScreen(
             Column {
                 SettingsNavigationRow(
                     icon = Icons.Rounded.Functions,
-                    title = "FSRS Algorithm Settings",
-                    subtitle = "Target Retention ${(settings.requestRetention * 100).toInt()}% • Max ${settings.maximumInterval}d",
+                    title = stringResource(R.string.settings_fsrs_title),
+                    subtitle = stringResource(
+                        R.string.settings_fsrs_sub_fmt,
+                        (settings.requestRetention * 100).toInt(),
+                        settings.maximumInterval
+                    ),
                     onClick = {
                         haptic()
                         onNavigateToFsrsSettings()
@@ -174,9 +214,19 @@ fun SettingsScreen(
                 )
                 HorizontalDivider(color = tokens.palette.border, modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsNavigationRow(
+                    icon = Icons.AutoMirrored.Rounded.HelpOutline,
+                    title = stringResource(R.string.nav_help_guide),
+                    subtitle = stringResource(R.string.settings_help_guide_sub),
+                    onClick = {
+                        haptic()
+                        onNavigateToHelpGuide()
+                    }
+                )
+                HorizontalDivider(color = tokens.palette.border, modifier = Modifier.padding(horizontal = 16.dp))
+                SettingsNavigationRow(
                     icon = Icons.AutoMirrored.Rounded.MenuBook,
-                    title = "Study Guide & Tutorial",
-                    subtitle = "Learn about the forgetting curve and optimal FSRS revision",
+                    title = stringResource(R.string.settings_study_guide_title),
+                    subtitle = stringResource(R.string.settings_study_guide_sub),
                     onClick = {
                         haptic()
                         onNavigateToOnboarding()
@@ -187,7 +237,7 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(tokens.sectionSpacing + 4.dp))
 
-        SettingsGroupHeader(title = "Backup & Data Mobility")
+        SettingsGroupHeader(title = stringResource(R.string.settings_group_backup))
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(tokens.cardCornerRadius),
@@ -208,11 +258,11 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Offline SQLite Storage & Backups",
+                            text = stringResource(R.string.settings_backup_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
-                            text = "Study data stays locally on your device. Export versioned JSON files to keep safe personal copies.",
+                            text = stringResource(R.string.settings_backup_desc),
                             style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
@@ -226,7 +276,7 @@ fun SettingsScreen(
                         Button(
                             onClick = {
                                 haptic()
-                                viewModel.exportBackupJson { json ->
+                                viewModel.exportBackupJson(context.applicationContext) { json ->
                                     pendingExportJson = json
                                     val dateStamp = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
                                     exportDocumentLauncher.launch("SpacedRep_Backup_$dateStamp.json")
@@ -237,7 +287,7 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Rounded.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Export (.json)", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+                            Text(stringResource(R.string.settings_export_btn), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
                         }
 
                         OutlinedButton(
@@ -251,7 +301,7 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Rounded.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Restore File", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+                            Text(stringResource(R.string.settings_restore_btn), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
                         }
                     }
                 } else {
@@ -262,7 +312,7 @@ fun SettingsScreen(
                         Button(
                             onClick = {
                                 haptic()
-                                viewModel.exportBackupJson { json ->
+                                viewModel.exportBackupJson(context.applicationContext) { json ->
                                     pendingExportJson = json
                                     val dateStamp = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
                                     exportDocumentLauncher.launch("SpacedRep_Backup_$dateStamp.json")
@@ -273,7 +323,7 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Rounded.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Export (.json)", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold))
+                            Text(stringResource(R.string.settings_export_btn), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold))
                         }
 
                         OutlinedButton(
@@ -287,7 +337,7 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Rounded.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Restore File", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold))
+                            Text(stringResource(R.string.settings_restore_btn), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold))
                         }
                     }
                 }
@@ -302,7 +352,7 @@ fun SettingsScreen(
                     },
                     modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)
                 ) {
-                    Text("Or paste JSON backup text", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.settings_paste_json_btn), style = MaterialTheme.typography.labelMedium)
                 }
 
                 Surface(
@@ -310,7 +360,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                 ) {
                     Text(
-                        text = "Note: Exported JSON backups are unencrypted text files controlled by you so they remain portable. Keep backup files in a trusted location.",
+                        text = stringResource(R.string.settings_backup_note),
                         modifier = Modifier.padding(10.dp),
                         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
@@ -321,7 +371,7 @@ fun SettingsScreen(
 
     @Composable
     fun SecondarySettingsGroup() {
-        SettingsGroupHeader(title = "Privacy & Legal")
+        SettingsGroupHeader(title = stringResource(R.string.settings_group_privacy))
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(tokens.cardCornerRadius),
@@ -332,36 +382,36 @@ fun SettingsScreen(
             Column {
                 SettingsNavigationRow(
                     icon = Icons.Rounded.Policy,
-                    title = "Privacy Policy",
-                    subtitle = "Local storage practices, permissions & zero-tracking policy",
+                    title = stringResource(R.string.nav_privacy_policy),
+                    subtitle = stringResource(R.string.settings_privacy_sub),
                     onClick = onNavigateToPrivacyPolicy
                 )
                 HorizontalDivider(color = tokens.palette.border, modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsNavigationRow(
                     icon = Icons.Rounded.Gavel,
-                    title = "Terms and Conditions",
-                    subtitle = "App usage guidelines, backups & educational disclaimer",
+                    title = stringResource(R.string.nav_terms),
+                    subtitle = stringResource(R.string.settings_terms_sub),
                     onClick = onNavigateToTerms
                 )
                 HorizontalDivider(color = tokens.palette.border, modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsNavigationRow(
                     icon = Icons.Rounded.Shield,
-                    title = "Data & Privacy Information",
-                    subtitle = "How local SQLite, DataStore & file backups stay private",
+                    title = stringResource(R.string.settings_data_privacy_title),
+                    subtitle = stringResource(R.string.settings_data_privacy_sub),
                     onClick = onNavigateToDataPrivacy
                 )
                 HorizontalDivider(color = tokens.palette.border, modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsNavigationRow(
                     icon = Icons.Rounded.Code,
-                    title = "Open-Source Licenses",
-                    subtitle = "Jetpack Compose, Room, DataStore & FSRS-6 acknowledgements",
+                    title = stringResource(R.string.nav_open_source_licenses),
+                    subtitle = stringResource(R.string.settings_licenses_sub),
                     onClick = onNavigateToLicenses
                 )
                 HorizontalDivider(color = tokens.palette.border, modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsNavigationRow(
                     icon = Icons.Rounded.VolunteerActivism,
-                    title = "About & Support",
-                    subtitle = "App information, developer links & voluntary creator support",
+                    title = stringResource(R.string.nav_about_support),
+                    subtitle = stringResource(R.string.settings_about_support_sub),
                     onClick = onNavigateToAboutSupport
                 )
             }
@@ -369,7 +419,7 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(tokens.sectionSpacing + 4.dp))
 
-        SettingsGroupHeader(title = "App Updates (Direct APK)")
+        SettingsGroupHeader(title = stringResource(R.string.settings_group_updates))
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(tokens.cardCornerRadius),
@@ -378,8 +428,9 @@ fun SettingsScreen(
             shadowElevation = tokens.cardElevation
         ) {
             Column(modifier = Modifier.padding(tokens.cardPadding)) {
-                val lastCheckedLabel = remember(updatePrefs.lastCheckTimestamp) {
-                    if (updatePrefs.lastCheckTimestamp <= 0L) "Never checked"
+                val neverChecked = stringResource(R.string.settings_last_checked_never)
+                val lastCheckedLabel = remember(updatePrefs.lastCheckTimestamp, neverChecked) {
+                    if (updatePrefs.lastCheckTimestamp <= 0L) neverChecked
                     else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
                         .format(Date(updatePrefs.lastCheckTimestamp))
                 }
@@ -391,11 +442,11 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Installed: v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                            text = stringResource(R.string.installed_version_fmt, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                         )
                         Text(
-                            text = "Last checked: $lastCheckedLabel",
+                            text = stringResource(R.string.settings_last_checked_fmt, lastCheckedLabel),
                             style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
@@ -415,7 +466,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
                         } else {
-                            Text("Check", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.action_check), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -428,8 +479,8 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Automatic Update Checks", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-                        Text("Check GitHub Releases once every 24 hours", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                        Text(stringResource(R.string.settings_auto_update_checks), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        Text(stringResource(R.string.settings_auto_update_checks_sub), style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     }
                     Switch(
                         checked = updatePrefs.autoCheckEnabled,
@@ -446,8 +497,8 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Auto-Download Updates", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-                        Text("Verify APK in background (install still requires approval)", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                        Text(stringResource(R.string.settings_auto_download), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        Text(stringResource(R.string.settings_auto_download_sub), style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     }
                     Switch(
                         checked = updatePrefs.autoDownloadEnabled,
@@ -464,8 +515,8 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Wi-Fi Only Downloads", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-                        Text("Avoid mobile data charges when downloading APKs", style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+                        Text(stringResource(R.string.settings_wifi_only), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        Text(stringResource(R.string.settings_wifi_only_sub), style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
                     }
                     Switch(
                         checked = updatePrefs.wifiOnlyDownload,
@@ -480,7 +531,7 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(tokens.sectionSpacing + 4.dp))
 
-        SettingsGroupHeader(title = "About & Storage Management")
+        SettingsGroupHeader(title = stringResource(R.string.settings_group_about_storage))
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(tokens.cardCornerRadius),
@@ -495,7 +546,7 @@ fun SettingsScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "100% free, offline-first spaced repetition study manager powered by the FSRS-6 algorithm. No ads, no subscriptions, and no paywalls.",
+                    text = stringResource(R.string.settings_free_summary),
                     style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
                 Spacer(modifier = Modifier.height(14.dp))
@@ -509,7 +560,7 @@ fun SettingsScreen(
                 ) {
                     Icon(Icons.Rounded.DeleteForever, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Delete All Local Study Data", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.settings_delete_all_btn), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -524,7 +575,7 @@ fun SettingsScreen(
                 windowInsets = adaptiveTopBarInsets(),
                 title = {
                     Text(
-                        text = "Settings",
+                        text = stringResource(R.string.nav_settings),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -595,9 +646,9 @@ fun SettingsScreen(
     if (showDeleteDataConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteDataConfirm = false },
-            title = { Text("Delete All Local Study Data?") },
+            title = { Text(stringResource(R.string.dialog_delete_all_title)) },
             text = {
-                Text("This permanently erases all local topics, review logs, themes, and reminder preferences from this device. Export a JSON backup first if you wish to keep a copy.")
+                Text(stringResource(R.string.dialog_delete_all_body))
             },
             confirmButton = {
                 TextButton(
@@ -606,12 +657,12 @@ fun SettingsScreen(
                         viewModel.clearAllUserData(context.applicationContext)
                     }
                 ) {
-                    Text("Delete Forever", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_delete_forever), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDataConfirm = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -620,14 +671,14 @@ fun SettingsScreen(
     if (showPasteRestoreDialog) {
         AlertDialog(
             onDismissRequest = { showPasteRestoreDialog = false },
-            title = { Text("Restore from JSON Text") },
+            title = { Text(stringResource(R.string.dialog_paste_restore_title)) },
             text = {
                 Column(
                     modifier = Modifier
                         .verticalScroll(rememberScrollState())
                         .imePadding()
                 ) {
-                    Text("Paste exported JSON backup text below. Existing records remain safe if validation fails:")
+                    Text(stringResource(R.string.dialog_paste_restore_desc))
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = importInputText,
@@ -635,7 +686,7 @@ fun SettingsScreen(
                             importInputText = it
                             importErrorMessage = null
                         },
-                        placeholder = { Text("Paste JSON backup...") },
+                        placeholder = { Text(stringResource(R.string.dialog_paste_restore_hint)) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 100.dp, max = 180.dp),
@@ -666,12 +717,12 @@ fun SettingsScreen(
                     },
                     enabled = importInputText.isNotBlank()
                 ) {
-                    Text("Restore Data", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_restore_data), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showPasteRestoreDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -706,7 +757,7 @@ private fun SettingsNavigationRow(
             )
         }
         Icon(
-            Icons.Rounded.ChevronRight,
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )

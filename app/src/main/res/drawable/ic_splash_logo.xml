@@ -1,0 +1,39 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Scaled inside Android 12+ splash circular safe aperture (central 66% diameter) -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.62"
+        android:scaleY="0.62">
+        <path
+            android:fillColor="#1E1B4B"
+            android:pathData="M54,0 A54,54 0 1,1 53.999,0 Z" />
+        <path
+            android:strokeColor="#38BDF8"
+            android:strokeAlpha="0.48"
+            android:strokeWidth="3.6"
+            android:strokeLineCap="round"
+            android:pathData="M24,70 A36,36 0 0,1 84,70" />
+        <path
+            android:strokeColor="#818CF8"
+            android:strokeAlpha="0.82"
+            android:strokeWidth="4.0"
+            android:strokeLineCap="round"
+            android:pathData="M32,66 A26,26 0 0,1 76,66" />
+        <path
+            android:strokeColor="#A78BFA"
+            android:strokeWidth="4.4"
+            android:strokeLineCap="round"
+            android:pathData="M40,62 A16,16 0 0,1 68,62" />
+        <path
+            android:fillColor="#38BDF8"
+            android:pathData="M54,42a6.5,6.5 0 1,0 0.001,0z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M50,68 h8 v4.5 h-8 z" />
+    </group>
+</vector>

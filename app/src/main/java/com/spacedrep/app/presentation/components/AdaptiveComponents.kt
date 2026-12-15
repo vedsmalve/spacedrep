@@ -20,10 +20,12 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.spacedrep.app.R
 import com.spacedrep.app.core.theme.LocalSpacedRepAdaptiveInfo
 import com.spacedrep.app.core.theme.LocalSpacedRepTokens
 import com.spacedrep.app.core.theme.SpacedRepAdaptiveInfo
@@ -252,7 +254,7 @@ fun AdaptiveTimePickerDialog(
     title: String,
     initialHour: Int,
     initialMinute: Int,
-    confirmLabel: String = "Save",
+    confirmLabel: String = stringResource(R.string.action_save),
     onDismiss: () -> Unit,
     onConfirm: (hour: Int, minute: Int) -> Unit
 ) {
@@ -286,7 +288,7 @@ fun AdaptiveTimePickerDialog(
                 ) {
                     Icon(
                         imageVector = if (useCompactInput) Icons.Rounded.Schedule else Icons.Rounded.Keyboard,
-                        contentDescription = if (useCompactInput) "Switch to clock dial" else "Switch to text input",
+                        contentDescription = if (useCompactInput) stringResource(R.string.cd_switch_clock_dial) else stringResource(R.string.cd_switch_text_input),
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -314,7 +316,7 @@ fun AdaptiveTimePickerDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )

@@ -20,15 +20,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.spacedrep.app.R
 import com.spacedrep.app.core.theme.*
 import com.spacedrep.app.domain.model.*
 import com.spacedrep.app.presentation.TasksViewModel
 import com.spacedrep.app.presentation.components.*
+import com.spacedrep.app.presentation.localization.labelResId
+import com.spacedrep.app.presentation.localization.descriptionResId
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -44,12 +48,12 @@ fun AppearanceSettingsScreen(
 
     @Composable
     fun PreviewAndBrightnessSection() {
-        SettingsGroupHeader(title = "Live Theme Preview")
+        SettingsGroupHeader(title = stringResource(R.string.appearance_live_preview))
         ThemeLivePreviewCard(appearance = appearance, tokens = tokens)
 
         Spacer(modifier = Modifier.height(tokens.sectionSpacing))
 
-        SettingsGroupHeader(title = "Brightness Mode")
+        SettingsGroupHeader(title = stringResource(R.string.appearance_brightness_mode))
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(tokens.cardCornerRadius),
@@ -65,9 +69,9 @@ fun AppearanceSettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(
-                        ThemeMode.SYSTEM to "System",
-                        ThemeMode.LIGHT to "Light",
-                        ThemeMode.DARK to "Dark"
+                        ThemeMode.SYSTEM to stringResource(R.string.theme_mode_system),
+                        ThemeMode.LIGHT to stringResource(R.string.theme_mode_light),
+                        ThemeMode.DARK to stringResource(R.string.theme_mode_dark)
                     ).forEach { (mode, label) ->
                         ThemeOptionChip(
                             label = label,
@@ -86,9 +90,9 @@ fun AppearanceSettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(
-                        ThemeMode.SYSTEM to "System",
-                        ThemeMode.LIGHT to "Light",
-                        ThemeMode.DARK to "Dark"
+                        ThemeMode.SYSTEM to stringResource(R.string.theme_mode_system),
+                        ThemeMode.LIGHT to stringResource(R.string.theme_mode_light),
+                        ThemeMode.DARK to stringResource(R.string.theme_mode_dark)
                     ).forEach { (mode, label) ->
                         ThemeOptionChip(
                             label = label,
@@ -107,7 +111,7 @@ fun AppearanceSettingsScreen(
 
     @Composable
     fun PresetsColorsTypographySection() {
-        SettingsGroupHeader(title = "Theme Presets")
+        SettingsGroupHeader(title = stringResource(R.string.appearance_theme_presets))
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val presetColumns = when {
                 maxWidth < 360.dp && adaptive.isHighFontScale -> 1
@@ -125,6 +129,12 @@ fun AppearanceSettingsScreen(
                             val previewPalette = remember(preset, tokens.isDark) {
                                 resolvePresetPalette(preset, tokens.isDark, AccentColorOption.PRESET_DEFAULT, null)
                             }
+                            val presetName = stringResource(preset.labelResId)
+                            val presetA11y = if (isSelected) {
+                                stringResource(R.string.appearance_preset_a11y_selected_fmt, presetName)
+                            } else {
+                                stringResource(R.string.appearance_preset_a11y_fmt, presetName)
+                            }
                             Surface(
                                 modifier = Modifier
                                     .weight(1f)
@@ -135,7 +145,7 @@ fun AppearanceSettingsScreen(
                                         viewModel.updateThemePreset(preset)
                                     }
                                     .semantics {
-                                        contentDescription = "${preset.displayName} theme preset${if (isSelected) ", selected" else ""}"
+                                        contentDescription = presetA11y
                                     },
                                 shape = RoundedCornerShape(tokens.cardCornerRadius),
                                 color = if (isSelected) tokens.selectedBackground else MaterialTheme.colorScheme.surface,
@@ -174,7 +184,7 @@ fun AppearanceSettingsScreen(
                                         if (isSelected) {
                                             Icon(
                                                 Icons.Rounded.CheckCircle,
-                                                contentDescription = "Selected",
+                                                contentDescription = stringResource(R.string.appearance_selected),
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(18.dp)
                                             )
@@ -182,15 +192,15 @@ fun AppearanceSettingsScreen(
                                     }
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                        text = preset.displayName,
+                                        text = presetName,
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = if (preset == ThemePreset.MATERIAL_YOU && Build.VERSION.SDK_INT < Build.VERSION_CODES.S)
-                                            "Dynamic color (Android 12+); uses Indigo fallback here"
-                                        else preset.description,
+                                            stringResource(R.string.appearance_dynamic_fallback)
+                                        else stringResource(preset.descriptionResId),
                                         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                                         maxLines = 3,
                                         overflow = TextOverflow.Ellipsis
@@ -208,7 +218,7 @@ fun AppearanceSettingsScreen(
 
         Spacer(modifier = Modifier.height(tokens.sectionSpacing))
 
-        SettingsGroupHeader(title = "Color & Accents")
+        SettingsGroupHeader(title = stringResource(R.string.appearance_color_accents))
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(tokens.cardCornerRadius),
@@ -226,14 +236,14 @@ fun AppearanceSettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Dynamic Color (Material You)",
+                            text = stringResource(R.string.appearance_dynamic_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
                             text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-                                "Adapts colors from your Android wallpaper"
+                                stringResource(R.string.appearance_dynamic_on_sub)
                             else
-                                "Requires Android 12 or newer (currently disabled)",
+                                stringResource(R.string.appearance_dynamic_off_sub),
                             style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
@@ -254,7 +264,7 @@ fun AppearanceSettingsScreen(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
-                        text = "Accent Color Override",
+                        text = stringResource(R.string.appearance_accent_override),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                     )
                     Spacer(modifier = Modifier.height(10.dp))
@@ -295,7 +305,7 @@ fun AppearanceSettingsScreen(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = option.displayName,
+                                        text = stringResource(option.labelResId),
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                         )
@@ -310,7 +320,7 @@ fun AppearanceSettingsScreen(
 
         Spacer(modifier = Modifier.height(tokens.sectionSpacing))
 
-        SettingsGroupHeader(title = "Typography, Layout & Feel")
+        SettingsGroupHeader(title = stringResource(R.string.appearance_typo_section))
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(tokens.cardCornerRadius),
@@ -320,7 +330,7 @@ fun AppearanceSettingsScreen(
         ) {
             Column(modifier = Modifier.padding(tokens.cardPadding)) {
                 Text(
-                    text = "App Font Size",
+                    text = stringResource(R.string.appearance_font_size),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -346,7 +356,7 @@ fun AppearanceSettingsScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                                 Text(
-                                    text = if (fontOpt == FontSizeOption.EXTRA_LARGE) "XL" else fontOpt.label,
+                                    text = if (fontOpt == FontSizeOption.EXTRA_LARGE) stringResource(R.string.font_xl_short) else stringResource(fontOpt.labelResId),
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                                 )
                             }
@@ -359,7 +369,7 @@ fun AppearanceSettingsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Layout Density",
+                    text = stringResource(R.string.appearance_layout_density),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -385,7 +395,7 @@ fun AppearanceSettingsScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                                 Text(
-                                    text = density.label,
+                                    text = stringResource(density.labelResId),
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                                 )
                             }
@@ -406,11 +416,11 @@ fun AppearanceSettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Reduced Animations",
+                            text = stringResource(R.string.appearance_reduced_anim),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
-                            text = "Minimizes screen transitions and motion effects",
+                            text = stringResource(R.string.appearance_reduced_anim_sub),
                             style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
@@ -435,11 +445,11 @@ fun AppearanceSettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Haptic Feedback",
+                            text = stringResource(R.string.appearance_haptic),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
-                            text = "Subtle tactile confirmation when rating topics and toggling filters",
+                            text = stringResource(R.string.appearance_haptic_sub),
                             style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
@@ -466,7 +476,7 @@ fun AppearanceSettingsScreen(
         ) {
             Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Restore Default Appearance", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.appearance_restore_default), fontWeight = FontWeight.SemiBold)
         }
     }
 
@@ -475,10 +485,10 @@ fun AppearanceSettingsScreen(
         topBar = {
             TopAppBar(
                 windowInsets = adaptiveTopBarInsets(),
-                title = { Text("Appearance & Personalization", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.appearance_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -583,19 +593,19 @@ fun AppearanceSettingsScreen(
     if (showResetConfirm) {
         AlertDialog(
             onDismissRequest = { showResetConfirm = false },
-            title = { Text("Restore Default Appearance?") },
-            text = { Text("This resets preset, brightness mode, accent color, font size, density, and motion toggles to SpacedRep defaults.") },
+            title = { Text(stringResource(R.string.dialog_restore_appearance_title)) },
+            text = { Text(stringResource(R.string.dialog_restore_appearance_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     showResetConfirm = false
                     viewModel.restoreDefaultAppearance()
                 }) {
-                    Text("Restore", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_restore), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showResetConfirm = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -622,7 +632,7 @@ private fun ThemeLivePreviewCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "${appearance.themePreset.displayName} Preview",
+                    text = stringResource(R.string.appearance_preview_title_fmt, stringResource(appearance.themePreset.labelResId)),
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -655,7 +665,7 @@ private fun ThemeLivePreviewCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "FSRS Memory Consolidation",
+                            text = stringResource(R.string.appearance_preview_sample_topic),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -670,7 +680,7 @@ private fun ThemeLivePreviewCard(
                                 color = tokens.completedColor.copy(alpha = 0.14f)
                             ) {
                                 Text(
-                                    text = "Mastered",
+                                    text = stringResource(R.string.mastery_mastered),
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         color = tokens.completedColor,
@@ -679,7 +689,7 @@ private fun ThemeLivePreviewCard(
                                 )
                             }
                             Text(
-                                text = "Due today",
+                                text = stringResource(R.string.appearance_preview_due_today),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = tokens.dueColor,
                                     fontWeight = FontWeight.Bold
@@ -695,7 +705,7 @@ private fun ThemeLivePreviewCard(
                         color = MaterialTheme.colorScheme.primary
                     ) {
                         Text(
-                            text = "Review",
+                            text = stringResource(R.string.appearance_preview_review_btn),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = MaterialTheme.colorScheme.onPrimary,

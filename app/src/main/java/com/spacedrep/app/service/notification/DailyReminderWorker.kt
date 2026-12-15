@@ -16,6 +16,8 @@ import com.spacedrep.app.domain.model.CategoryNotificationConfig
 import com.spacedrep.app.domain.model.NotificationCategory
 import com.spacedrep.app.domain.model.NotificationSoundOption
 import com.spacedrep.app.domain.model.Topic
+import com.spacedrep.app.presentation.localization.labelResId
+import com.spacedrep.app.service.widget.SpacedRepWidgetUpdater
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.LocalTime
@@ -126,25 +128,27 @@ class DailyReminderWorker(
             config: CategoryNotificationConfig,
             customSoundOverride: NotificationSoundOption = config.sound
         ) {
+            val locCtx = SpacedRepWidgetUpdater.createLocalizedContext(context)
+            val soundName = locCtx.getString(customSoundOverride.labelResId)
             val (notifId, title, body) = when (category) {
                 NotificationCategory.DAILY_SUMMARY -> Triple(
                     DAILY_SUMMARY_NOTIF_ID,
-                    "Daily Study Summary (Test)",
-                    "Good study day! Check your due and overdue topics in SpacedRep."
+                    locCtx.getString(R.string.notif_test_daily_title),
+                    locCtx.getString(R.string.notif_test_daily_body)
                 )
                 NotificationCategory.GENERAL -> Triple(
                     GENERAL_STUDY_NOTIF_ID,
-                    "Study Session Reminder (Test)",
-                    "Take a few minutes to reinforce today's topics in SpacedRep."
+                    locCtx.getString(R.string.notif_test_general_title),
+                    locCtx.getString(R.string.notif_test_general_body)
                 )
                 NotificationCategory.TOPIC -> Triple(
                     TOPIC_DEFAULT_NOTIF_ID,
-                    "Topic Due: SpacedRep Preview (Test)",
-                    "Topic reminder using ${customSoundOverride.displayName} alert."
+                    locCtx.getString(R.string.notif_test_topic_title),
+                    locCtx.getString(R.string.notif_test_topic_body_fmt, soundName)
                 )
             }
             dispatchCategoryNotification(
-                context = context,
+                context = locCtx,
                 notificationId = notifId,
                 category = category,
                 config = config,
@@ -168,27 +172,30 @@ class DailyReminderWorker(
         val dueTopics = TopicRepositoryImpl(db.topicDao(), db.reviewLogDao()).getDueTopics().first()
         if (dueTopics.isEmpty()) return Result.success()
 
+        val locCtx = SpacedRepWidgetUpdater.createLocalizedContext(context)
         val startOfToday = LocalDate.now(ZoneId.systemDefault())
             .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val overdueCount = dueTopics.count { it.nextPracticeDate < startOfToday }
 
         val message = when {
             overdueCount > 0 && dueTopics.size > overdueCount ->
-                "You have ${dueTopics.size} topics due today ($overdueCount overdue). Reinforce your recall now."
-            overdueCount > 0 ->
-                "You have $overdueCount overdue topic${if (overdueCount == 1) "" else "s"} waiting for review."
+                locCtx.getString(R.string.notif_daily_due_overdue_fmt, dueTopics.size, overdueCount)
+            overdueCount == 1 ->
+                locCtx.getString(R.string.notif_daily_overdue_one)
+            overdueCount > 1 ->
+                locCtx.getString(R.string.notif_daily_overdue_many_fmt, overdueCount)
             dueTopics.size == 1 ->
-                "1 topic is ready for review today in SpacedRep."
+                locCtx.getString(R.string.notif_daily_due_one)
             else ->
-                "${dueTopics.size} topics are scheduled for review today. Maintain your streak!"
+                locCtx.getString(R.string.notif_daily_due_many_fmt, dueTopics.size)
         }
 
         dispatchCategoryNotification(
-            context = context,
+            context = locCtx,
             notificationId = DAILY_SUMMARY_NOTIF_ID,
             category = NotificationCategory.DAILY_SUMMARY,
             config = settings.dailySummary,
-            title = "SpacedRep Daily Summary",
+            title = locCtx.getString(R.string.notif_daily_title),
             body = message
         )
         NotificationDeduplicator.markSentToday(context, "daily_summary")
@@ -217,13 +224,20 @@ class GeneralStudyWorker(
         val dueCount = repo.getDueCount()
         if (dueCount <= 0) return Result.success()
 
+        val locCtx = SpacedRepWidgetUpdater.createLocalizedContext(context)
+        val body = if (dueCount == 1) {
+            locCtx.getString(R.string.notif_general_one)
+        } else {
+            locCtx.getString(R.string.notif_general_many_fmt, dueCount)
+        }
+
         dispatchCategoryNotification(
-            context = context,
+            context = locCtx,
             notificationId = DailyReminderWorker.GENERAL_STUDY_NOTIF_ID,
             category = NotificationCategory.GENERAL,
             config = settings.generalStudy,
-            title = "Time to Review in SpacedRep",
-            body = "You still have $dueCount topic${if (dueCount == 1) "" else "s"} due today. A quick session keeps memory strong."
+            title = locCtx.getString(R.string.notif_general_title),
+            body = body
         )
         NotificationDeduplicator.markSentToday(context, "general_study")
         return Result.success()
@@ -250,6 +264,7 @@ class TopicReminderWorker(
 
         if (dueTopics.isEmpty()) return Result.success()
 
+        val locCtx = SpacedRepWidgetUpdater.createLocalizedContext(context)
         val nowTime = LocalTime.now()
         val nowMinutes = nowTime.hour * 60 + nowTime.minute
 
@@ -277,12 +292,13 @@ class TopicReminderWorker(
             val soundOpt = NotificationSoundOption.fromKey(topic.topicReminderSound)
             val notifId = 2000 + (topic.id.hashCode() and 0x7FFF) % 5000
             dispatchCategoryNotification(
-                context = context,
+                context = locCtx,
                 notificationId = notifId,
                 category = NotificationCategory.TOPIC,
                 config = categoryConfig,
-                title = "Topic Due: ${topic.name}",
-                body = topic.project?.let { "[$it] Ready for spaced repetition." } ?: "Ready for your spaced repetition review.",
+                title = locCtx.getString(R.string.notif_topic_due_title_fmt, topic.name),
+                body = topic.project?.let { locCtx.getString(R.string.notif_topic_body_proj_fmt, it) }
+                    ?: locCtx.getString(R.string.notif_topic_body_default),
                 soundOverride = soundOpt
             )
             NotificationDeduplicator.markSentToday(context, "topic_${topic.id}")
@@ -290,18 +306,29 @@ class TopicReminderWorker(
 
         if (withDefaultSound.isNotEmpty()) {
             val firstTopic = withDefaultSound.first()
-            val body = if (withDefaultSound.size == 1) {
-                firstTopic.project?.let { "[${it}] Time to review ${firstTopic.name}." }
-                    ?: "Time to review ${firstTopic.name}."
-            } else {
-                "${firstTopic.name} and ${withDefaultSound.size - 1} other topic${if (withDefaultSound.size - 1 == 1) "" else "s"} are due."
+            val body = when {
+                withDefaultSound.size == 1 -> {
+                    firstTopic.project?.let {
+                        locCtx.getString(R.string.notif_topic_time_proj_fmt, it, firstTopic.name)
+                    } ?: locCtx.getString(R.string.notif_topic_time_default_fmt, firstTopic.name)
+                }
+                withDefaultSound.size == 2 -> {
+                    locCtx.getString(R.string.notif_topic_other_one_fmt, firstTopic.name)
+                }
+                else -> {
+                    locCtx.getString(R.string.notif_topic_other_many_fmt, firstTopic.name, withDefaultSound.size - 1)
+                }
             }
             dispatchCategoryNotification(
-                context = context,
+                context = locCtx,
                 notificationId = DailyReminderWorker.TOPIC_DEFAULT_NOTIF_ID,
                 category = NotificationCategory.TOPIC,
                 config = categoryConfig,
-                title = if (withDefaultSound.size == 1) "Topic Due: ${firstTopic.name}" else "${withDefaultSound.size} Topics Due for Review",
+                title = if (withDefaultSound.size == 1) {
+                    locCtx.getString(R.string.notif_topic_due_title_fmt, firstTopic.name)
+                } else {
+                    locCtx.getString(R.string.notif_topic_due_multi_title_fmt, withDefaultSound.size)
+                },
                 body = body,
                 soundOverride = categoryConfig.sound
             )

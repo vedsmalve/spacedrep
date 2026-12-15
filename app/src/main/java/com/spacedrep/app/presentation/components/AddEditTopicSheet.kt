@@ -18,14 +18,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.spacedrep.app.R
 import com.spacedrep.app.core.algorithm.Rating
 import com.spacedrep.app.core.theme.*
 import com.spacedrep.app.data.local.entity.ReviewLogEntity
 import com.spacedrep.app.domain.model.NotificationSoundOption
 import com.spacedrep.app.domain.model.Topic
+import com.spacedrep.app.presentation.localization.labelResId
 import com.spacedrep.app.presentation.screens.settings.formatTime12Hr
 import com.spacedrep.app.service.notification.SoundPreviewPlayer
 import java.time.Instant
@@ -126,7 +129,7 @@ fun AddEditTopicSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (existingTopic == null) "Add Topic" else "Edit Topic",
+                    text = if (existingTopic == null) stringResource(R.string.sheet_add_topic) else stringResource(R.string.sheet_edit_topic),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
@@ -136,7 +139,7 @@ fun AddEditTopicSheet(
                     IconButton(onClick = { showDeleteConfirm = true }) {
                         Icon(
                             imageVector = Icons.Rounded.Delete,
-                            contentDescription = "Delete Topic",
+                            contentDescription = stringResource(R.string.cd_delete_topic),
                             tint = MaterialTheme.colorScheme.error
                         )
                     }
@@ -153,8 +156,8 @@ fun AddEditTopicSheet(
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Topic name") },
-                        placeholder = { Text("What do you need to study?") },
+                        label = { Text(stringResource(R.string.field_topic_name)) },
+                        placeholder = { Text(stringResource(R.string.field_topic_name_hint)) },
                         modifier = Modifier.weight(1.2f),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp)
@@ -162,8 +165,8 @@ fun AddEditTopicSheet(
                     OutlinedTextField(
                         value = project,
                         onValueChange = { project = it },
-                        label = { Text("Project") },
-                        placeholder = { Text("Search or create project") },
+                        label = { Text(stringResource(R.string.field_project)) },
+                        placeholder = { Text(stringResource(R.string.field_project_hint)) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp)
@@ -173,8 +176,8 @@ fun AddEditTopicSheet(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Topic name") },
-                    placeholder = { Text("What do you need to study?") },
+                    label = { Text(stringResource(R.string.field_topic_name)) },
+                    placeholder = { Text(stringResource(R.string.field_topic_name_hint)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp)
@@ -185,8 +188,8 @@ fun AddEditTopicSheet(
                 OutlinedTextField(
                     value = project,
                     onValueChange = { project = it },
-                    label = { Text("Project") },
-                    placeholder = { Text("Search or create a new project") },
+                    label = { Text(stringResource(R.string.field_project)) },
+                    placeholder = { Text(stringResource(R.string.field_project_hint)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp)
@@ -215,8 +218,8 @@ fun AddEditTopicSheet(
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it },
-                label = { Text("Notes") },
-                placeholder = { Text("Add extra study details or prompts (optional)") },
+                label = { Text(stringResource(R.string.field_notes)) },
+                placeholder = { Text(stringResource(R.string.field_notes_hint)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = if (adaptive.isCompactHeight) 72.dp else 90.dp, max = 160.dp),
@@ -227,25 +230,25 @@ fun AddEditTopicSheet(
 
             // Date Last Revised section
             Text(
-                text = "Date Last Revised",
+                text = stringResource(R.string.field_date_last_revised),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
             )
             Spacer(modifier = Modifier.height(6.dp))
 
             Box(modifier = Modifier.fillMaxWidth()) {
-                val dateFieldDisplay = selectedRevisionDate?.let { formatRevisionDate(it) }
-                    ?: "Not revised yet (Due today — Unseen)"
+                val dateFieldDisplay = selectedRevisionDate?.let { formatRevisionDate(context, it) }
+                    ?: stringResource(R.string.date_not_revised_yet_desc)
                 OutlinedTextField(
                     value = dateFieldDisplay,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Date last revised") },
+                    label = { Text(stringResource(R.string.field_date_last_revised)) },
                     supportingText = {
                         Text(
                             text = if (canEditRevisionDate) {
-                                "Choose when you last studied this topic, or mark 'Not revised yet'."
+                                stringResource(R.string.field_date_last_revised_helper)
                             } else {
-                                "Initial revision date is locked because subsequent reviews have been logged."
+                                stringResource(R.string.field_date_last_revised_locked)
                             },
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -253,7 +256,7 @@ fun AddEditTopicSheet(
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.CalendarMonth,
-                            contentDescription = "Revision Date",
+                            contentDescription = stringResource(R.string.field_revision_date_dialog_title),
                             tint = if (canEditRevisionDate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
@@ -262,7 +265,7 @@ fun AddEditTopicSheet(
                             IconButton(onClick = { showDatePicker = true }) {
                                 Icon(
                                     imageVector = Icons.Rounded.DateRange,
-                                    contentDescription = "Pick historical date",
+                                    contentDescription = stringResource(R.string.cd_pick_historical_date),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -300,7 +303,7 @@ fun AddEditTopicSheet(
                 ) {
                     AssistChip(
                         onClick = { selectedRevisionDate = todayNoonMillis },
-                        label = { Text("Today") },
+                        label = { Text(stringResource(R.string.quick_date_today)) },
                         shape = RoundedCornerShape(8.dp),
                         colors = if (selectedRevisionDate != null && isSameDay(selectedRevisionDate!!, todayNoonMillis)) {
                             AssistChipDefaults.assistChipColors(
@@ -311,7 +314,7 @@ fun AddEditTopicSheet(
                     )
                     AssistChip(
                         onClick = { selectedRevisionDate = yesterdayNoonMillis },
-                        label = { Text("Yesterday") },
+                        label = { Text(stringResource(R.string.quick_date_yesterday)) },
                         shape = RoundedCornerShape(8.dp),
                         colors = if (selectedRevisionDate != null && isSameDay(selectedRevisionDate!!, yesterdayNoonMillis)) {
                             AssistChipDefaults.assistChipColors(
@@ -322,7 +325,7 @@ fun AddEditTopicSheet(
                     )
                     AssistChip(
                         onClick = { selectedRevisionDate = oneWeekAgoNoonMillis },
-                        label = { Text("1 Week Ago") },
+                        label = { Text(stringResource(R.string.quick_date_1week)) },
                         shape = RoundedCornerShape(8.dp),
                         colors = if (selectedRevisionDate != null && isSameDay(selectedRevisionDate!!, oneWeekAgoNoonMillis)) {
                             AssistChipDefaults.assistChipColors(
@@ -334,7 +337,7 @@ fun AddEditTopicSheet(
                     if (existingTopic == null || existingTopic.reviewCount == 0) {
                         AssistChip(
                             onClick = { selectedRevisionDate = null },
-                            label = { Text("Not revised yet") },
+                            label = { Text(stringResource(R.string.quick_date_not_revised)) },
                             shape = RoundedCornerShape(8.dp),
                             colors = if (selectedRevisionDate == null) {
                                 AssistChipDefaults.assistChipColors(
@@ -376,11 +379,11 @@ fun AddEditTopicSheet(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Topic Reminder",
+                                    text = stringResource(R.string.topic_reminder_title),
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                                 )
                                 Text(
-                                    text = if (reminderEnabled) "Notify when due" else "Muted for this topic",
+                                    text = if (reminderEnabled) stringResource(R.string.topic_reminder_on) else stringResource(R.string.topic_reminder_muted),
                                     style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 )
                             }
@@ -406,7 +409,7 @@ fun AddEditTopicSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Reminder Time",
+                                text = stringResource(R.string.topic_reminder_time),
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f)
                             )
@@ -415,7 +418,7 @@ fun AddEditTopicSheet(
                                     text = if (reminderHour != null && reminderMinute != null) {
                                         formatTime12Hr(reminderHour!!, reminderMinute!!)
                                     } else {
-                                        "Category Default"
+                                        stringResource(R.string.topic_reminder_default)
                                     },
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontWeight = FontWeight.Bold,
@@ -430,7 +433,7 @@ fun AddEditTopicSheet(
                                         },
                                         modifier = Modifier.size(36.dp)
                                     ) {
-                                        Icon(Icons.Rounded.Close, contentDescription = "Reset to default time", modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.topic_reminder_reset_default), modifier = Modifier.size(16.dp))
                                     }
                                 }
                             }
@@ -438,8 +441,8 @@ fun AddEditTopicSheet(
 
                         Box(modifier = Modifier.fillMaxWidth()) {
                             val selectedSoundDisplay = reminderSoundKey?.let {
-                                NotificationSoundOption.fromKey(it).displayName
-                            } ?: "Category Default"
+                                stringResource(NotificationSoundOption.fromKey(it).labelResId)
+                            } ?: stringResource(R.string.topic_reminder_default)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -451,7 +454,7 @@ fun AddEditTopicSheet(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Alert Sound Override",
+                                    text = stringResource(R.string.topic_alert_sound_override),
                                     style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -469,7 +472,7 @@ fun AddEditTopicSheet(
                                 onDismissRequest = { showSoundMenu = false }
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("Inherit Topic Category Default") },
+                                    text = { Text(stringResource(R.string.topic_inherit_sound_default)) },
                                     onClick = {
                                         reminderSoundKey = null
                                         showSoundMenu = false
@@ -477,14 +480,14 @@ fun AddEditTopicSheet(
                                 )
                                 NotificationSoundOption.entries.forEach { opt ->
                                     DropdownMenuItem(
-                                        text = { Text(opt.displayName) },
+                                        text = { Text(stringResource(opt.labelResId)) },
                                         trailingIcon = if (opt != NotificationSoundOption.SILENT) {
                                             {
                                                 IconButton(
                                                     onClick = { previewPlayer.playPreview(opt) },
                                                     modifier = Modifier.size(36.dp)
                                                 ) {
-                                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Preview", modifier = Modifier.size(18.dp))
+                                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = stringResource(R.string.action_preview), modifier = Modifier.size(18.dp))
                                                 }
                                             }
                                         } else null,
@@ -511,7 +514,7 @@ fun AddEditTopicSheet(
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
-                            text = "Memory Statistics (FSRS)",
+                            text = stringResource(R.string.fsrs_memory_stats_title),
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                         )
                         Spacer(modifier = Modifier.height(6.dp))
@@ -521,11 +524,11 @@ fun AddEditTopicSheet(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "Mastery: ${existingTopic.masteryLevel.label}",
+                                text = stringResource(R.string.fsrs_mastery_fmt, stringResource(existingTopic.masteryLevel.labelResId)),
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
                             )
                             Text(
-                                text = "${existingTopic.reviewCount} reviews",
+                                text = stringResource(R.string.fsrs_reviews_count_fmt, existingTopic.reviewCount),
                                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                             )
                         }
@@ -536,11 +539,11 @@ fun AddEditTopicSheet(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "Stability: ${String.format(Locale.US, "%.1f", existingTopic.stability)} days",
+                                text = stringResource(R.string.fsrs_stability_fmt, existingTopic.stability),
                                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                             )
                             Text(
-                                text = "Difficulty: ${String.format(Locale.US, "%.1f", existingTopic.difficulty)} / 10",
+                                text = stringResource(R.string.fsrs_difficulty_fmt, existingTopic.difficulty),
                                 style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                             )
                         }
@@ -558,7 +561,8 @@ fun AddEditTopicSheet(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (showReviewHistory) "Hide Review History (${reviewLogs.size})" else "View Review History (${reviewLogs.size})",
+                                    text = if (showReviewHistory) stringResource(R.string.fsrs_hide_history_fmt, reviewLogs.size)
+                                    else stringResource(R.string.fsrs_view_history_fmt, reviewLogs.size),
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
                                 )
                             }
@@ -576,13 +580,13 @@ fun AddEditTopicSheet(
                                         val logDate = Instant.ofEpochMilli(log.reviewDate)
                                             .atZone(ZoneId.systemDefault())
                                             .toLocalDate()
-                                            .format(DateTimeFormatter.ofPattern("MMM d, yyyy"))
+                                            .format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault()))
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
                                             Text(
-                                                text = "$logDate • ${rating.label}",
+                                                text = stringResource(R.string.topic_log_entry_fmt, logDate, stringResource(rating.labelResId)),
                                                 style = MaterialTheme.typography.labelSmall.copy(
                                                     color = ratingColor,
                                                     fontWeight = FontWeight.Bold
@@ -590,7 +594,7 @@ fun AddEditTopicSheet(
                                                 modifier = Modifier.weight(1f)
                                             )
                                             Text(
-                                                text = "+${log.scheduledDays}d (S=${String.format(Locale.US, "%.1f", log.stability)})",
+                                                text = stringResource(R.string.topic_log_interval_fmt, log.scheduledDays, log.stability),
                                                 style = MaterialTheme.typography.labelSmall.copy(
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
@@ -605,7 +609,7 @@ fun AddEditTopicSheet(
 
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = "Reschedule Review",
+                    text = stringResource(R.string.fsrs_reschedule_review),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
@@ -618,22 +622,22 @@ fun AddEditTopicSheet(
                     val dayMs = 24 * 60 * 60 * 1000L
                     AssistChip(
                         onClick = { onReschedule?.invoke(existingTopic, now); onDismiss() },
-                        label = { Text("Today") },
+                        label = { Text(stringResource(R.string.quick_date_today)) },
                         shape = RoundedCornerShape(8.dp)
                     )
                     AssistChip(
                         onClick = { onReschedule?.invoke(existingTopic, now + dayMs); onDismiss() },
-                        label = { Text("Tomorrow") },
+                        label = { Text(stringResource(R.string.topic_due_tomorrow)) },
                         shape = RoundedCornerShape(8.dp)
                     )
                     AssistChip(
                         onClick = { onReschedule?.invoke(existingTopic, now + 3 * dayMs); onDismiss() },
-                        label = { Text("3 Days") },
+                        label = { Text(stringResource(R.string.reschedule_3days)) },
                         shape = RoundedCornerShape(8.dp)
                     )
                     AssistChip(
                         onClick = { onReschedule?.invoke(existingTopic, now + 7 * dayMs); onDismiss() },
-                        label = { Text("1 Week") },
+                        label = { Text(stringResource(R.string.reschedule_1week)) },
                         shape = RoundedCornerShape(8.dp)
                     )
                 }
@@ -646,7 +650,7 @@ fun AddEditTopicSheet(
                         .heightIn(min = 48.dp),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Reset Progress to Unseen", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.action_reset_progress), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -681,7 +685,7 @@ fun AddEditTopicSheet(
                 )
             ) {
                 Text(
-                    text = if (existingTopic == null) "Create Topic" else "Save Changes",
+                    text = if (existingTopic == null) stringResource(R.string.action_create_topic) else stringResource(R.string.action_save_changes),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }
@@ -729,12 +733,12 @@ fun AddEditTopicSheet(
                         showDatePicker = false
                     }
                 ) {
-                    Text("OK", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_ok), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         ) {
@@ -746,10 +750,10 @@ fun AddEditTopicSheet(
 
     if (showTopicTimePicker) {
         AdaptiveTimePickerDialog(
-            title = "Topic Reminder Time",
+            title = stringResource(R.string.topic_reminder_time_dialog),
             initialHour = reminderHour ?: 8,
             initialMinute = reminderMinute ?: 30,
-            confirmLabel = "Set Time",
+            confirmLabel = stringResource(R.string.topic_reminder_set_time),
             onDismiss = { showTopicTimePicker = false },
             onConfirm = { h, m ->
                 reminderHour = h
@@ -762,8 +766,8 @@ fun AddEditTopicSheet(
     if (showResetConfirm && existingTopic != null && onResetProgress != null) {
         AlertDialog(
             onDismissRequest = { showResetConfirm = false },
-            title = { Text("Reset Topic Progress?") },
-            text = { Text("This will reset this topic's memory stability and review count back to Unseen as if you just added it.") },
+            title = { Text(stringResource(R.string.dialog_reset_progress_title)) },
+            text = { Text(stringResource(R.string.dialog_reset_progress_body)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -772,12 +776,12 @@ fun AddEditTopicSheet(
                         onDismiss()
                     }
                 ) {
-                    Text("Reset", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_reset), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showResetConfirm = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -786,8 +790,8 @@ fun AddEditTopicSheet(
     if (showDeleteConfirm && existingTopic != null && onDelete != null) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Topic?") },
-            text = { Text("This action permanently deletes the topic and its review history.") },
+            title = { Text(stringResource(R.string.dialog_delete_topic_title)) },
+            text = { Text(stringResource(R.string.dialog_delete_topic_body)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -796,25 +800,25 @@ fun AddEditTopicSheet(
                         onDismiss()
                     }
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
     }
 }
 
-private fun formatRevisionDate(epochMillis: Long): String {
+private fun formatRevisionDate(context: android.content.Context, epochMillis: Long): String {
     val date = Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDate()
     val today = LocalDate.now(ZoneId.systemDefault())
     val formatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
     return when {
-        date == today -> "Today (${date.format(formatter)})"
-        date == today.minusDays(1) -> "Yesterday (${date.format(formatter)})"
+        date == today -> context.getString(R.string.quick_date_today_fmt, date.format(formatter))
+        date == today.minusDays(1) -> context.getString(R.string.quick_date_yesterday_fmt, date.format(formatter))
         else -> date.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.getDefault()))
     }
 }

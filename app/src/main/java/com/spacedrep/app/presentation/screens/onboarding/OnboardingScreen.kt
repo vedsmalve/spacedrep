@@ -19,10 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.spacedrep.app.R
 import com.spacedrep.app.core.theme.LocalSpacedRepAdaptiveInfo
 import com.spacedrep.app.core.theme.LocalSpacedRepTokens
 import com.spacedrep.app.presentation.components.AdaptiveCenteredColumnBox
@@ -44,23 +46,23 @@ fun OnboardingScreen(
 
     val slides = listOf(
         OnboardingSlide(
-            title = "Welcome to SpacedRep",
-            description = "Master any subject with the power of Spaced Repetition. Study smarter, retain longer.",
+            title = stringResource(R.string.ob_slide1_title),
+            description = stringResource(R.string.ob_slide1_desc),
             icon = Icons.Rounded.School
         ),
         OnboardingSlide(
-            title = "The Forgetting Curve",
-            description = "Studies show we forget 90% of what we learn within a week if we don't actively reinforce it.",
+            title = stringResource(R.string.ob_slide2_title),
+            description = stringResource(R.string.ob_slide2_desc),
             icon = Icons.AutoMirrored.Rounded.TrendingDown
         ),
         OnboardingSlide(
-            title = "Optimal Spaced Repetition",
-            description = "SpacedRep calculates the scientifically optimal interval for each topic to guarantee lifelong memory retention.",
+            title = stringResource(R.string.ob_slide3_title),
+            description = stringResource(R.string.ob_slide3_desc),
             icon = Icons.Rounded.AutoAwesome
         ),
         OnboardingSlide(
-            title = "Ready to Begin?",
-            description = "Add your first topic or tap an example below to let the FSRS algorithm schedule your reviews.",
+            title = stringResource(R.string.ob_slide4_title),
+            description = stringResource(R.string.ob_slide4_desc),
             icon = Icons.Rounded.RocketLaunch,
             isExamplesSlide = true
         )
@@ -149,7 +151,7 @@ fun OnboardingScreen(
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(
-                        text = if (pagerState.currentPage == slides.size - 1) "Get Started" else "Next",
+                        text = if (pagerState.currentPage == slides.size - 1) stringResource(R.string.action_get_started) else stringResource(R.string.action_next),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 }
@@ -298,10 +300,10 @@ private fun OnboardingExamplesList(
     onSelectPreset: (Pair<String, String>) -> Unit
 ) {
     val presets = listOf(
-        Pair("Cranial Nerves", "Anatomy"),
-        Pair("Ch 4: Legal Personality", "Company Law"),
-        Pair("Dijkstra's Algorithm", "Algorithms"),
-        Pair("Vedic Civilization", "Ancient History")
+        Pair(stringResource(R.string.ob_ex1_topic), stringResource(R.string.ob_ex1_project)),
+        Pair(stringResource(R.string.ob_ex2_topic), stringResource(R.string.ob_ex2_project)),
+        Pair(stringResource(R.string.ob_ex3_topic), stringResource(R.string.ob_ex3_project)),
+        Pair(stringResource(R.string.ob_ex4_topic), stringResource(R.string.ob_ex4_project))
     )
 
     Column(
@@ -309,7 +311,7 @@ private fun OnboardingExamplesList(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "EXAMPLES",
+            text = stringResource(R.string.ob_examples_label),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

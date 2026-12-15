@@ -12,9 +12,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.spacedrep.app.R
 import com.spacedrep.app.core.theme.LocalSpacedRepAdaptiveInfo
 import com.spacedrep.app.core.theme.LocalSpacedRepTokens
 import com.spacedrep.app.presentation.TasksViewModel
@@ -49,12 +51,12 @@ fun FsrsSettingsScreen(
         ) {
             Column(modifier = Modifier.padding(tokens.cardPadding)) {
                 Text(
-                    text = "How SpacedRep Schedules Revisions",
+                    text = stringResource(R.string.fsrs_guide_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "SpacedRep uses the FSRS-6 (Free Spaced Repetition Scheduler) algorithm to optimize your study time. It models memory stability and difficulty to schedule revisions right before recall decays.",
+                    text = stringResource(R.string.fsrs_guide_body),
                     style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }
@@ -63,7 +65,7 @@ fun FsrsSettingsScreen(
 
     @Composable
     fun ParametersControls() {
-        SettingsGroupHeader(title = "Retention")
+        SettingsGroupHeader(title = stringResource(R.string.fsrs_retention_header))
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(tokens.cardCornerRadius),
@@ -77,7 +79,7 @@ fun FsrsSettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Target Retention",
+                        text = stringResource(R.string.fsrs_target_retention),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         modifier = Modifier.weight(1f)
                     )
@@ -106,9 +108,7 @@ fun FsrsSettingsScreen(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "Determines the 'risk' of forgetting you are willing to accept. When a topic's retrievability falls to this level, it is scheduled for review.\n\n" +
-                        "• Higher (90%+): Results in shorter intervals and stronger memory, but requires more daily reviews.\n" +
-                        "• Lower (80-85%): Allows for longer intervals and less study time, but you will forget topics more often.",
+                    text = stringResource(R.string.fsrs_retention_hint),
                     style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }
@@ -116,7 +116,7 @@ fun FsrsSettingsScreen(
 
         Spacer(modifier = Modifier.height(tokens.sectionSpacing + 4.dp))
 
-        SettingsGroupHeader(title = "Limits")
+        SettingsGroupHeader(title = stringResource(R.string.fsrs_limits_header))
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(tokens.cardCornerRadius),
@@ -125,7 +125,7 @@ fun FsrsSettingsScreen(
         ) {
             Column(modifier = Modifier.padding(tokens.cardPadding)) {
                 Text(
-                    text = "Maximum Interval (days)",
+                    text = stringResource(R.string.fsrs_max_interval_label),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -149,7 +149,7 @@ fun FsrsSettingsScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "The longest time to wait before reviewing a topic again. Example: Set to 365 days to ensure you review every topic at least once a year. Default is 36,500 days (100 years).",
+                    text = stringResource(R.string.fsrs_max_interval_hint),
                     style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }
@@ -161,10 +161,10 @@ fun FsrsSettingsScreen(
         topBar = {
             TopAppBar(
                 windowInsets = adaptiveTopBarInsets(),
-                title = { Text("Algorithm Settings", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.fsrs_settings_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)

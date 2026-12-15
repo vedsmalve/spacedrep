@@ -11,10 +11,13 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
+import com.spacedrep.app.R
 import com.spacedrep.app.domain.model.CategoryNotificationConfig
 import com.spacedrep.app.domain.model.NotificationCategory
 import com.spacedrep.app.domain.model.NotificationImportanceLevel
 import com.spacedrep.app.domain.model.NotificationSoundOption
+import com.spacedrep.app.presentation.localization.descriptionResId
+import com.spacedrep.app.presentation.localization.labelResId
 
 object NotificationChannelHelper {
 
@@ -72,18 +75,20 @@ object NotificationChannelHelper {
         val channelId = channelIdFor(category, soundOverride)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val group = NotificationChannelGroup(GROUP_ID, "SpacedRep Reminders")
+            val group = NotificationChannelGroup(GROUP_ID, context.getString(R.string.notif_group_name))
             manager.createNotificationChannelGroup(group)
 
             // Only create if not already present — never delete & recreate existing user-configured channels
             if (manager.getNotificationChannel(channelId) == null) {
                 val importance = toAndroidImportance(config.importance, soundOverride)
+                val catTitle = context.getString(category.labelResId)
+                val soundTitle = context.getString(soundOverride.labelResId)
                 val channel = NotificationChannel(
                     channelId,
-                    "${category.title} (${soundOverride.displayName})",
+                    context.getString(R.string.notif_channel_title_fmt, catTitle, soundTitle),
                     importance
                 ).apply {
-                    description = category.description
+                    description = context.getString(category.descriptionResId)
                     setGroup(GROUP_ID)
                     enableVibration(soundOverride != NotificationSoundOption.SILENT && config.vibrationEnabled)
                     if (soundOverride == NotificationSoundOption.SILENT) {

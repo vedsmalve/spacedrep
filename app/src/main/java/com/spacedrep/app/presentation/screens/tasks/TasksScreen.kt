@@ -27,16 +27,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.spacedrep.app.R
 import com.spacedrep.app.core.algorithm.MasteryLevel
 import com.spacedrep.app.core.theme.*
 import com.spacedrep.app.domain.model.Topic
 import com.spacedrep.app.presentation.ProjectMasteryStats
 import com.spacedrep.app.presentation.TasksViewModel
 import com.spacedrep.app.presentation.components.*
+import com.spacedrep.app.presentation.localization.labelResId
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -48,9 +52,13 @@ fun TasksScreen(
     viewModel: TasksViewModel,
     onNavigateToCalendar: () -> Unit
 ) {
+    val context = LocalContext.current
+    val appContext = context.applicationContext
     val topics by viewModel.filteredTopics.collectAsState()
     val allProjects by viewModel.allProjects.collectAsState()
     val selectedProject by viewModel.selectedProjectFilter.collectAsState()
+    val onlyDueFilter by viewModel.onlyDueTopicsFilter.collectAsState()
+    val onlyUncategorized by viewModel.onlyUncategorizedFilter.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val isMultiSelect by viewModel.isMultiSelectMode.collectAsState()
     val selectedIds by viewModel.selectedTopicIds.collectAsState()
@@ -80,22 +88,22 @@ fun TasksScreen(
                     windowInsets = adaptiveTopBarInsets(),
                     title = {
                         Text(
-                            text = "${selectedIds.size} selected",
+                            text = stringResource(R.string.topics_selected_fmt, selectedIds.size),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     },
                     navigationIcon = {
                         IconButton(onClick = { viewModel.clearSelection() }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Clear Selection")
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_clear_selection))
                         }
                     },
                     actions = {
                         IconButton(onClick = { showBatchMoveDialog = true }) {
-                            Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = "Move to project")
+                            Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = stringResource(R.string.topics_move_to_project))
                         }
                         IconButton(onClick = { showBatchDeleteConfirm = true }) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "Delete Selected", tint = MaterialTheme.colorScheme.error)
+                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.topics_delete_selected), tint = MaterialTheme.colorScheme.error)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
@@ -104,9 +112,15 @@ fun TasksScreen(
                 TopAppBar(
                     windowInsets = adaptiveTopBarInsets(),
                     title = {
+                        val headerTitle = when {
+                            onlyUncategorized -> stringResource(R.string.widget_project_uncategorized)
+                            selectedProject != null -> selectedProject!!
+                            adaptive.useTwoPane -> stringResource(R.string.topics_projects_title)
+                            else -> stringResource(R.string.topics_all_projects)
+                        }
                         if (adaptive.useTwoPane) {
                             Text(
-                                text = selectedProject ?: "Topics & Projects",
+                                text = headerTitle,
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -120,9 +134,10 @@ fun TasksScreen(
                                         .clip(RoundedCornerShape(8.dp))
                                         .clickable { isProjectMenuOpen = true }
                                         .padding(horizontal = 4.dp, vertical = 4.dp)
+                                        .tourTarget(TourStep.CREATE_PROJECT)
                                 ) {
                                     Text(
-                                        text = selectedProject ?: "All Projects",
+                                        text = headerTitle,
                                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -131,7 +146,7 @@ fun TasksScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Icon(
                                         imageVector = Icons.Rounded.ArrowDropDown,
-                                        contentDescription = "Select Project",
+                                        contentDescription = stringResource(R.string.topics_select_project),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -142,7 +157,7 @@ fun TasksScreen(
                                 ) {
                                     if (selectedProject != null) {
                                         DropdownMenuItem(
-                                            text = { Text("Rename Project") },
+                                            text = { Text(stringResource(R.string.topics_rename_project)) },
                                             leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
                                             onClick = {
                                                 isProjectMenuOpen = false
@@ -150,7 +165,7 @@ fun TasksScreen(
                                             }
                                         )
                                         DropdownMenuItem(
-                                            text = { Text("Delete Project", color = MaterialTheme.colorScheme.error) },
+                                            text = { Text(stringResource(R.string.topics_delete_project), color = MaterialTheme.colorScheme.error) },
                                             leadingIcon = { Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                             onClick = {
                                                 isProjectMenuOpen = false
@@ -161,9 +176,15 @@ fun TasksScreen(
                                     }
 
                                     DropdownMenuItem(
-                                        text = { Text("All Projects", fontWeight = if (selectedProject == null) FontWeight.Bold else FontWeight.Normal) },
+                                        text = {
+                                            Text(
+                                                stringResource(R.string.topics_all_projects),
+                                                fontWeight = if (selectedProject == null && !onlyUncategorized) FontWeight.Bold else FontWeight.Normal
+                                            )
+                                        },
                                         onClick = {
                                             viewModel.selectedProjectFilter.value = null
+                                            viewModel.clearWidgetProjectFilters()
                                             isProjectMenuOpen = false
                                         }
                                     )
@@ -172,6 +193,7 @@ fun TasksScreen(
                                             text = { Text(proj, fontWeight = if (selectedProject == proj) FontWeight.Bold else FontWeight.Normal) },
                                             onClick = {
                                                 viewModel.selectedProjectFilter.value = proj
+                                                viewModel.onlyUncategorizedFilter.value = false
                                                 isProjectMenuOpen = false
                                             }
                                         )
@@ -185,7 +207,7 @@ fun TasksScreen(
                             isSearchVisible = !isSearchVisible
                             if (!isSearchVisible) viewModel.searchQuery.value = ""
                         }) {
-                            Icon(Icons.Rounded.Search, contentDescription = "Search")
+                            Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.topics_search_action))
                         }
 
                         BadgedBox(
@@ -199,12 +221,12 @@ fun TasksScreen(
                             }
                         ) {
                             IconButton(onClick = { viewModel.isSortFilterSheetOpen.value = true }) {
-                                Icon(Icons.Rounded.Tune, contentDescription = "Sort and Filter")
+                                Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.topics_sort_filter))
                             }
                         }
 
                         IconButton(onClick = onNavigateToCalendar) {
-                            Icon(Icons.Rounded.CalendarMonth, contentDescription = "Review Calendar")
+                            Icon(Icons.Rounded.CalendarMonth, contentDescription = stringResource(R.string.cd_review_calendar))
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -218,11 +240,12 @@ fun TasksScreen(
                         haptic()
                         viewModel.isAddTopicSheetOpen.value = true
                     },
+                    modifier = Modifier.tourTarget(TourStep.ADD_TOPIC),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Add Topic")
+                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.sheet_add_topic))
                 }
             }
         }
@@ -236,12 +259,12 @@ fun TasksScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { viewModel.searchQuery.value = it },
-                    placeholder = { Text("Search topics...") },
+                    placeholder = { Text(stringResource(R.string.topics_search_placeholder)) },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { viewModel.searchQuery.value = "" }) {
-                                Icon(Icons.Rounded.Clear, contentDescription = "Clear Search")
+                                Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.action_clear_search))
                             }
                         }
                     },
@@ -264,6 +287,21 @@ fun TasksScreen(
                 contentPadding = PaddingValues(horizontal = horizontalPad),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                if (onlyDueFilter) {
+                    item {
+                        InputChip(
+                            selected = true,
+                            onClick = {
+                                haptic()
+                                viewModel.clearWidgetProjectFilters()
+                            },
+                            label = { Text(stringResource(R.string.topics_due_today_only)) },
+                            trailingIcon = {
+                                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.topics_show_all_topics), modifier = Modifier.size(16.dp))
+                            }
+                        )
+                    }
+                }
                 item {
                     FilterChip(
                         selected = currentStatusFilter == null,
@@ -271,7 +309,7 @@ fun TasksScreen(
                             haptic()
                             viewModel.selectedStatusFilter.value = null
                         },
-                        label = { Text("All (${masteryStats.totalCount})") },
+                        label = { Text(stringResource(R.string.topics_filter_all_fmt, masteryStats.totalCount)) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                             selectedLabelColor = MaterialTheme.colorScheme.primary
@@ -279,6 +317,7 @@ fun TasksScreen(
                     )
                 }
                 item {
+                    val label = stringResource(R.string.mastery_unseen)
                     FilterChip(
                         selected = currentStatusFilter == MasteryLevel.UNSEEN,
                         onClick = {
@@ -286,10 +325,11 @@ fun TasksScreen(
                             viewModel.selectedStatusFilter.value =
                                 if (currentStatusFilter == MasteryLevel.UNSEEN) null else MasteryLevel.UNSEEN
                         },
-                        label = { Text("Unseen (${masteryStats.unseenCount})") }
+                        label = { Text(stringResource(R.string.topics_filter_stage_fmt, label, masteryStats.unseenCount)) }
                     )
                 }
                 item {
+                    val label = stringResource(R.string.mastery_learning)
                     FilterChip(
                         selected = currentStatusFilter == MasteryLevel.LEARNING,
                         onClick = {
@@ -297,10 +337,11 @@ fun TasksScreen(
                             viewModel.selectedStatusFilter.value =
                                 if (currentStatusFilter == MasteryLevel.LEARNING) null else MasteryLevel.LEARNING
                         },
-                        label = { Text("Learning (${masteryStats.learningCount})") }
+                        label = { Text(stringResource(R.string.topics_filter_stage_fmt, label, masteryStats.learningCount)) }
                     )
                 }
                 item {
+                    val label = stringResource(R.string.mastery_developing)
                     FilterChip(
                         selected = currentStatusFilter == MasteryLevel.DEVELOPING,
                         onClick = {
@@ -308,10 +349,11 @@ fun TasksScreen(
                             viewModel.selectedStatusFilter.value =
                                 if (currentStatusFilter == MasteryLevel.DEVELOPING) null else MasteryLevel.DEVELOPING
                         },
-                        label = { Text("Developing (${masteryStats.developingCount})") }
+                        label = { Text(stringResource(R.string.topics_filter_stage_fmt, label, masteryStats.developingCount)) }
                     )
                 }
                 item {
+                    val label = stringResource(R.string.mastery_mastered)
                     FilterChip(
                         selected = currentStatusFilter == MasteryLevel.MASTERED,
                         onClick = {
@@ -319,7 +361,7 @@ fun TasksScreen(
                             viewModel.selectedStatusFilter.value =
                                 if (currentStatusFilter == MasteryLevel.MASTERED) null else MasteryLevel.MASTERED
                         },
-                        label = { Text("Mastered (${masteryStats.masteredCount})") }
+                        label = { Text(stringResource(R.string.topics_filter_stage_fmt, label, masteryStats.masteredCount)) }
                     )
                 }
             }
@@ -346,17 +388,17 @@ fun TasksScreen(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     val titleText = when {
-                        searchQuery.isNotEmpty() -> "No results found"
-                        currentStatusFilter != null -> "No topics match your filter"
-                        selectedProject != null -> "No topics in $selectedProject"
-                        else -> "No topics yet"
+                        searchQuery.isNotEmpty() -> stringResource(R.string.topics_empty_search_title)
+                        currentStatusFilter != null || onlyDueFilter -> stringResource(R.string.topics_empty_filter_title)
+                        selectedProject != null -> stringResource(R.string.topics_empty_project_title, selectedProject!!)
+                        else -> stringResource(R.string.topics_empty_default_title)
                     }
 
                     val subtitleText = when {
-                        searchQuery.isNotEmpty() -> "We couldn't find any topics matching \"$searchQuery\""
-                        currentStatusFilter != null -> "Try clearing your status filter to see more topics."
-                        selectedProject != null -> "Add a topic to this project using the + button."
-                        else -> "Create your first study topic using the + button."
+                        searchQuery.isNotEmpty() -> stringResource(R.string.topics_empty_search_desc, searchQuery)
+                        currentStatusFilter != null || onlyDueFilter -> stringResource(R.string.topics_empty_filter_desc)
+                        selectedProject != null -> stringResource(R.string.topics_empty_project_desc)
+                        else -> stringResource(R.string.topics_empty_default_desc)
                     }
 
                     Text(
@@ -373,15 +415,16 @@ fun TasksScreen(
                         )
                     )
 
-                    if (searchQuery.isNotEmpty() || currentStatusFilter != null) {
+                    if (searchQuery.isNotEmpty() || currentStatusFilter != null || onlyDueFilter) {
                         Spacer(modifier = Modifier.height(12.dp))
                         TextButton(
                             onClick = {
                                 viewModel.searchQuery.value = ""
                                 viewModel.selectedStatusFilter.value = null
+                                viewModel.onlyDueTopicsFilter.value = false
                             }
                         ) {
-                            Text("Clear Filters", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.action_clear_filters), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -419,22 +462,25 @@ fun TasksScreen(
 
                             item {
                                 Text(
-                                    text = "PROJECTS",
+                                    text = stringResource(R.string.topics_sidebar_projects),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     ),
-                                    modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+                                    modifier = Modifier
+                                        .padding(top = 4.dp, start = 4.dp)
+                                        .tourTarget(TourStep.CREATE_PROJECT)
                                 )
                             }
 
                             item {
                                 ProjectSidebarItem(
-                                    name = "All Projects",
-                                    selected = selectedProject == null,
+                                    name = stringResource(R.string.topics_all_projects),
+                                    selected = selectedProject == null && !onlyUncategorized,
                                     onClick = {
                                         haptic()
                                         viewModel.selectedProjectFilter.value = null
+                                        viewModel.clearWidgetProjectFilters()
                                     }
                                 )
                             }
@@ -449,6 +495,7 @@ fun TasksScreen(
                                     onClick = {
                                         haptic()
                                         viewModel.selectedProjectFilter.value = proj
+                                        viewModel.onlyUncategorizedFilter.value = false
                                     }
                                 )
                             }
@@ -653,14 +700,15 @@ fun TasksScreen(
         var newProjectName by remember(selectedProject) { mutableStateOf(selectedProject!!) }
         AlertDialog(
             onDismissRequest = { showRenameProjectDialog = false },
-            title = { Text("Rename Project") },
+            title = { Text(stringResource(R.string.topics_rename_project)) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()).imePadding()) {
-                    Text("Enter new name for project \"${selectedProject}\":")
+                    Text(stringResource(R.string.topics_rename_prompt_fmt, selectedProject!!))
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = newProjectName,
                         onValueChange = { newProjectName = it },
+                        placeholder = { Text(stringResource(R.string.topics_new_project_name)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -671,17 +719,17 @@ fun TasksScreen(
                     onClick = {
                         showRenameProjectDialog = false
                         if (newProjectName.isNotBlank()) {
-                            viewModel.renameProject(selectedProject!!, newProjectName.trim())
+                            viewModel.renameProject(selectedProject!!, newProjectName.trim(), appContext)
                         }
                     },
                     enabled = newProjectName.isNotBlank()
                 ) {
-                    Text("Rename", color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.action_rename), color = MaterialTheme.colorScheme.primary)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showRenameProjectDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -692,10 +740,10 @@ fun TasksScreen(
         var alsoDeleteTopics by rememberSaveable { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { showDeleteProjectDialog = false },
-            title = { Text("Delete Project \"${selectedProject}\"?") },
+            title = { Text(stringResource(R.string.topics_delete_project_confirm_fmt, selectedProject!!)) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Text("Are you sure you want to delete this project?")
+                    Text(stringResource(R.string.topics_delete_project_warning))
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -711,7 +759,7 @@ fun TasksScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Also delete all topics inside this project",
+                            text = stringResource(R.string.topics_also_delete_topics),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -721,15 +769,15 @@ fun TasksScreen(
                 TextButton(
                     onClick = {
                         showDeleteProjectDialog = false
-                        viewModel.deleteProject(selectedProject!!, alsoDeleteTopics)
+                        viewModel.deleteProject(selectedProject!!, alsoDeleteTopics, appContext)
                     }
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteProjectDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -739,21 +787,21 @@ fun TasksScreen(
     if (showBatchDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showBatchDeleteConfirm = false },
-            title = { Text("Delete ${selectedIds.size} topics?") },
-            text = { Text("This action cannot be undone.") },
+            title = { Text(stringResource(R.string.topics_delete_batch_title_fmt, selectedIds.size)) },
+            text = { Text(stringResource(R.string.topics_cannot_undo)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         showBatchDeleteConfirm = false
-                        viewModel.deleteSelectedTopics()
+                        viewModel.deleteSelectedTopics(appContext)
                     }
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showBatchDeleteConfirm = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -764,15 +812,15 @@ fun TasksScreen(
         var targetProject by rememberSaveable { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showBatchMoveDialog = false },
-            title = { Text("Move to project") },
+            title = { Text(stringResource(R.string.topics_move_to_project)) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()).imePadding()) {
-                    Text("Select or enter destination project:")
+                    Text(stringResource(R.string.topics_move_prompt))
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = targetProject,
                         onValueChange = { targetProject = it },
-                        placeholder = { Text("Leave blank for No Project") },
+                        placeholder = { Text(stringResource(R.string.topics_move_hint)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -782,15 +830,15 @@ fun TasksScreen(
                 TextButton(
                     onClick = {
                         showBatchMoveDialog = false
-                        viewModel.moveSelectedToProject(targetProject.ifBlank { null })
+                        viewModel.moveSelectedToProject(targetProject.ifBlank { null }, appContext)
                     }
                 ) {
-                    Text("Move", color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.action_move), color = MaterialTheme.colorScheme.primary)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showBatchMoveDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -820,7 +868,7 @@ private fun ProjectMasteryProgressCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = selectedProject ?: "All Projects",
+                    text = selectedProject ?: stringResource(R.string.topics_all_projects),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -828,7 +876,7 @@ private fun ProjectMasteryProgressCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "${(masteryStats.progressPercent * 100).toInt()}% Mastery",
+                    text = stringResource(R.string.topics_mastery_pct_fmt, (masteryStats.progressPercent * 100).toInt()),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -887,20 +935,20 @@ private fun ProjectMasteryProgressCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "${masteryStats.totalCount} topics",
+                    text = stringResource(R.string.topics_count_fmt, masteryStats.totalCount),
                     style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "${masteryStats.masteredCount} mastered",
+                        text = stringResource(R.string.topics_mastered_short_fmt, masteryStats.masteredCount),
                         style = MaterialTheme.typography.labelSmall.copy(color = MasteryMasteredColor, fontWeight = FontWeight.SemiBold)
                     )
                     Text(
-                        text = "${masteryStats.developingCount} dev",
+                        text = stringResource(R.string.topics_dev_short_fmt, masteryStats.developingCount),
                         style = MaterialTheme.typography.labelSmall.copy(color = MasteryDevelopingColor, fontWeight = FontWeight.SemiBold)
                     )
                     Text(
-                        text = "${masteryStats.learningCount} learn",
+                        text = stringResource(R.string.topics_learn_short_fmt, masteryStats.learningCount),
                         style = MaterialTheme.typography.labelSmall.copy(color = MasteryLearningColor, fontWeight = FontWeight.SemiBold)
                     )
                 }
@@ -958,12 +1006,12 @@ private fun ProjectSidebarItem(
             if (showActions) {
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     IconButton(onClick = onRename, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "Rename Project", modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.topics_rename_project), modifier = Modifier.size(16.dp))
                     }
                     IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
                         Icon(
                             Icons.Rounded.DeleteOutline,
-                            contentDescription = "Delete Project",
+                            contentDescription = stringResource(R.string.topics_delete_project),
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(16.dp)
                         )
@@ -995,8 +1043,9 @@ fun TopicItemCard(
         MasteryLevel.MASTERED -> MasteryMasteredColor
     }
 
-    val dueText = remember(topic.nextPracticeDate, todayLocal, tokens) {
-        formatDueBadge(topic.nextPracticeDate, tokens, todayLocal)
+    val context = LocalContext.current
+    val dueText = remember(topic.nextPracticeDate, todayLocal, tokens, context) {
+        formatDueBadgeLocalized(topic.nextPracticeDate, context, tokens, todayLocal)
     }
 
     Surface(
@@ -1071,7 +1120,7 @@ fun TopicItemCard(
                         color = masteryColor.copy(alpha = 0.14f)
                     ) {
                         Text(
-                            text = mastery.label,
+                            text = stringResource(mastery.labelResId),
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
@@ -1097,7 +1146,7 @@ fun TopicItemCard(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
-                        contentDescription = "Edit Topic",
+                        contentDescription = stringResource(R.string.cd_edit_topic),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
@@ -1108,6 +1157,30 @@ fun TopicItemCard(
 }
 
 data class DueBadgeInfo(val text: String, val color: Color, val isUrgent: Boolean)
+
+fun formatDueBadgeLocalized(
+    nextPracticeDate: Long,
+    context: android.content.Context,
+    tokens: SpacedRepDesignTokens? = null,
+    todayLocal: LocalDate = LocalDate.now(ZoneId.systemDefault())
+): DueBadgeInfo {
+    val zoneId = ZoneId.systemDefault()
+    val dueLocal = Instant.ofEpochMilli(nextPracticeDate).atZone(zoneId).toLocalDate()
+    val diffDays = ChronoUnit.DAYS.between(todayLocal, dueLocal).toInt()
+
+    val overdueCol = tokens?.overdueColor ?: RatingAgainColor
+    val dueCol = tokens?.dueColor ?: RatingHardColor
+    val completedCol = tokens?.completedColor ?: RatingGoodColor
+    val upcomingCol = tokens?.upcomingColor ?: Color(0xFF64748B)
+
+    return when {
+        diffDays < -1 -> DueBadgeInfo(context.getString(R.string.topic_due_overdue_plural_fmt, -diffDays), overdueCol, true)
+        diffDays == -1 -> DueBadgeInfo(context.getString(R.string.topic_due_overdue_singular), overdueCol, true)
+        diffDays == 0 -> DueBadgeInfo(context.getString(R.string.topic_due_today), dueCol, true)
+        diffDays == 1 -> DueBadgeInfo(context.getString(R.string.topic_due_tomorrow), completedCol, false)
+        else -> DueBadgeInfo(context.getString(R.string.topic_due_in_days_fmt, diffDays), upcomingCol, false)
+    }
+}
 
 fun formatDueBadge(
     nextPracticeDate: Long,

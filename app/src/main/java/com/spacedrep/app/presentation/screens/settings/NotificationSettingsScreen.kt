@@ -21,15 +21,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.spacedrep.app.R
 import com.spacedrep.app.core.theme.LocalSpacedRepAdaptiveInfo
 import com.spacedrep.app.core.theme.LocalSpacedRepTokens
 import com.spacedrep.app.core.theme.rememberHapticTrigger
 import com.spacedrep.app.domain.model.*
 import com.spacedrep.app.presentation.TasksViewModel
 import com.spacedrep.app.presentation.components.*
+import com.spacedrep.app.presentation.localization.descriptionResId
+import com.spacedrep.app.presentation.localization.labelResId
 import com.spacedrep.app.service.notification.NotificationChannelHelper
 import com.spacedrep.app.service.notification.SoundPreviewPlayer
 import java.util.Locale
@@ -116,7 +120,7 @@ fun NotificationSettingsScreen(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "How Android Notification Channels Work: Android locks a notification channel's sound and importance once created. SpacedRep creates separate sound profiles per category so your sound changes take effect automatically. To modify vibration or priority overrides on an existing channel, tap 'System Channel' inside any category.",
+                    text = stringResource(R.string.notif_channel_banner),
                     style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }
@@ -165,10 +169,10 @@ fun NotificationSettingsScreen(
         topBar = {
             TopAppBar(
                 windowInsets = adaptiveTopBarInsets(),
-                title = { Text("Notifications & Sounds", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.notif_screen_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -249,14 +253,14 @@ fun NotificationSettingsScreen(
                 previewPlayer.stop()
                 activeSoundPickerKey = null
             },
-            title = { Text("${cat.title} Sound") },
+            title = { Text(stringResource(R.string.notif_sound_dialog_fmt, stringResource(cat.labelResId))) },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "Tap Preview to listen before selecting:",
+                        text = stringResource(R.string.notif_tap_preview),
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -293,7 +297,7 @@ fun NotificationSettingsScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = soundOpt.displayName,
+                                    text = stringResource(soundOpt.labelResId),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                     )
@@ -307,15 +311,15 @@ fun NotificationSettingsScreen(
                                 ) {
                                     Icon(
                                         Icons.AutoMirrored.Rounded.VolumeUp,
-                                        contentDescription = "Preview ${soundOpt.displayName}",
+                                        contentDescription = stringResource(soundOpt.labelResId),
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Preview", style = MaterialTheme.typography.labelMedium)
+                                    Text(stringResource(R.string.action_preview), style = MaterialTheme.typography.labelMedium)
                                 }
                             } else {
                                 Text(
-                                    text = "Muted",
+                                    text = stringResource(R.string.notif_muted_label),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     ),
@@ -333,7 +337,7 @@ fun NotificationSettingsScreen(
                         activeSoundPickerKey = null
                     }
                 ) {
-                    Text("Close")
+                    Text(stringResource(R.string.action_close))
                 }
             }
         )
@@ -343,10 +347,10 @@ fun NotificationSettingsScreen(
     activeTimePickerCategory?.let { cat ->
         val cfg = notifSettings.configFor(cat)
         AdaptiveTimePickerDialog(
-            title = "Set Reminder Time",
+            title = stringResource(R.string.notif_set_time),
             initialHour = cfg.hour,
             initialMinute = cfg.minute,
-            confirmLabel = "Save",
+            confirmLabel = stringResource(R.string.action_save),
             onDismiss = { activeTimePickerKey = null },
             onConfirm = { h, m ->
                 haptic()
@@ -396,11 +400,11 @@ private fun NotificationCategoryCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = category.title,
+                        text = stringResource(category.labelResId),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     Text(
-                        text = category.description,
+                        text = stringResource(category.descriptionResId),
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -427,7 +431,7 @@ private fun NotificationCategoryCard(
                         color = MaterialTheme.colorScheme.error.copy(alpha = 0.1f)
                     ) {
                         Text(
-                            text = "This Android notification channel is currently muted or blocked in System Settings.",
+                            text = stringResource(R.string.notif_channel_blocked),
                             modifier = Modifier.padding(10.dp),
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = MaterialTheme.colorScheme.error,
@@ -455,7 +459,7 @@ private fun NotificationCategoryCard(
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text("Preferred Time", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
+                        Text(stringResource(R.string.notif_preferred_time), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -485,11 +489,11 @@ private fun NotificationCategoryCard(
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text("Notification Sound", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
+                        Text(stringResource(R.string.notif_sound_label), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = config.sound.displayName,
+                        text = stringResource(config.sound.labelResId),
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -512,7 +516,7 @@ private fun NotificationCategoryCard(
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text("Vibration", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
+                        Text(stringResource(R.string.notif_vibration), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
                     }
                     Switch(
                         checked = config.vibrationEnabled,
@@ -539,11 +543,11 @@ private fun NotificationCategoryCard(
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text("Channel Importance", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
+                            Text(stringResource(R.string.notif_importance), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = config.importance.displayName.substringBefore(" ("),
+                            text = stringResource(config.importance.labelResId).substringBefore(" ("),
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -556,7 +560,7 @@ private fun NotificationCategoryCard(
                     ) {
                         NotificationImportanceLevel.entries.forEach { imp ->
                             DropdownMenuItem(
-                                text = { Text(imp.displayName) },
+                                text = { Text(stringResource(imp.labelResId)) },
                                 onClick = {
                                     importanceExpanded = false
                                     onImportanceChanged(imp)
@@ -578,7 +582,7 @@ private fun NotificationCategoryCard(
                         ) {
                             Icon(Icons.Rounded.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Test Alert", style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.notif_test_alert), style = MaterialTheme.typography.labelMedium)
                         }
 
                         OutlinedButton(
@@ -589,7 +593,7 @@ private fun NotificationCategoryCard(
                         ) {
                             Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("System Channel", style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.notif_system_channel), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 } else {
@@ -605,7 +609,7 @@ private fun NotificationCategoryCard(
                         ) {
                             Icon(Icons.Rounded.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Test Alert", style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.notif_test_alert), style = MaterialTheme.typography.labelMedium)
                         }
 
                         OutlinedButton(
@@ -616,7 +620,7 @@ private fun NotificationCategoryCard(
                         ) {
                             Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("System Channel", style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.notif_system_channel), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }

@@ -37,8 +37,9 @@ object AnalyticsCalculator {
         }
 
         // Filter logs by project AND strictly exclude malformed (<= 0) or future (> nowMillis) review events
+        val filteredTopicIds = filteredTopics.mapTo(HashSet()) { it.id }
         val validHistoricalLogs = (if (selectedProject != null) {
-            allLogs.filter { it.project == selectedProject }
+            allLogs.filter { it.project == selectedProject || it.taskId in filteredTopicIds }
         } else {
             allLogs
         }).filter { it.reviewDate in 1L..nowMillis }
@@ -280,7 +281,9 @@ object AnalyticsCalculator {
                 StudyInsight(
                     title = "$currentStreak-Day Study Streak Active",
                     description = "Consistent daily recall solidifies synaptic connections. Keep reviewing today to preserve your momentum!",
-                    category = InsightCategory.SUCCESS
+                    category = InsightCategory.SUCCESS,
+                    type = StudyInsightType.STREAK,
+                    countArg = currentStreak
                 )
             )
         }
@@ -290,7 +293,9 @@ object AnalyticsCalculator {
                 StudyInsight(
                     title = "Optimal Memory Retention: ${retentionRate.toInt()}%",
                     description = "Your recall accuracy on Good/Easy aligns with the target retention threshold of the FSRS algorithm.",
-                    category = InsightCategory.SUCCESS
+                    category = InsightCategory.SUCCESS,
+                    type = StudyInsightType.RETENTION_GOOD,
+                    countArg = retentionRate.toInt()
                 )
             )
         } else if (retentionRate < 75.0 && logsInRange.size >= 5) {
@@ -298,7 +303,9 @@ object AnalyticsCalculator {
                 StudyInsight(
                     title = "Recall Dip Observed: ${retentionRate.toInt()}%",
                     description = "Retention is below target. Consider increasing your Target Retention in Settings to schedule shorter revision intervals.",
-                    category = InsightCategory.WARNING
+                    category = InsightCategory.WARNING,
+                    type = StudyInsightType.RETENTION_LOW,
+                    countArg = retentionRate.toInt()
                 )
             )
         }
@@ -308,7 +315,10 @@ object AnalyticsCalculator {
                 StudyInsight(
                     title = "${leechTopics.size} Concept${if (leechTopics.size > 1) "s" else ""} Need Simplification",
                     description = "Topics with repeated 'Again' or 'Hard' ratings may be too broad. Break '${leechTopics.first().name}' into smaller sub-topics.",
-                    category = InsightCategory.WARNING
+                    category = InsightCategory.WARNING,
+                    type = StudyInsightType.LEECH,
+                    countArg = leechTopics.size,
+                    primaryArg = leechTopics.first().name
                 )
             )
         }
@@ -319,7 +329,11 @@ object AnalyticsCalculator {
                 StudyInsight(
                     title = "Workload Spike on ${heavyUpcomingDay.dayLabel} (${heavyUpcomingDay.dateLabel})",
                     description = "${heavyUpcomingDay.scheduledCount} topics are scheduled for review. Consider studying in advance to smooth your revision load.",
-                    category = InsightCategory.INFO
+                    category = InsightCategory.INFO,
+                    type = StudyInsightType.SPIKE,
+                    countArg = heavyUpcomingDay.scheduledCount,
+                    primaryArg = heavyUpcomingDay.dayLabel,
+                    secondaryArg = heavyUpcomingDay.dateLabel
                 )
             )
         }
@@ -329,10 +343,31 @@ object AnalyticsCalculator {
                 StudyInsight(
                     title = "Peak Revision Day: $bestWeekday",
                     description = "You complete the highest volume of spaced repetitions on ${bestWeekday}s. Excellent habit pattern!",
-                    category = InsightCategory.TREND
+                    category = InsightCategory.TREND,
+                    type = StudyInsightType.WEEKDAY,
+                    primaryArg = bestWeekday
                 )
             )
         }
+
+        val challengingTopics = ExpandedAnalyticsCalculator.computeChallengingTopics(filteredTopics, validHistoricalLogs)
+        val intervalDistribution = ExpandedAnalyticsCalculator.computeIntervalDistribution(filteredTopics)
+        val forgettingCurve = ExpandedAnalyticsCalculator.computeForgettingCurve(logsInRange)
+        val timeOfDayPerformance = ExpandedAnalyticsCalculator.computeTimeOfDayPerformance(logsInRange, zoneId)
+        val overdueBacklog = ExpandedAnalyticsCalculator.computeOverdueBacklog(filteredTopics, zoneId, today)
+        val intakeVsGraduation = ExpandedAnalyticsCalculator.computeIntakeVsGraduation(
+            topics = filteredTopics,
+            historicalLogs = validHistoricalLogs,
+            zoneId = zoneId,
+            today = today,
+            nowMillis = nowMillis
+        )
+        val studySessionDepth = ExpandedAnalyticsCalculator.computeStudySessionDepth(
+            scopedLogs = logsInRange,
+            allHistoricalLogs = validHistoricalLogs,
+            zoneId = zoneId,
+            today = today
+        )
 
         return AnalyticsDashboardData(
             timeframe = timeframe,
@@ -371,7 +406,14 @@ object AnalyticsCalculator {
             forecast30Days = forecast30Days,
             insights = insights,
             leechTopics = leechTopics,
-            topMasteredTopics = topMasteredTopics
+            topMasteredTopics = topMasteredTopics,
+            challengingTopics = challengingTopics,
+            intervalDistribution = intervalDistribution,
+            forgettingCurve = forgettingCurve,
+            timeOfDayPerformance = timeOfDayPerformance,
+            overdueBacklog = overdueBacklog,
+            intakeVsGraduation = intakeVsGraduation,
+            studySessionDepth = studySessionDepth
         )
     }
 

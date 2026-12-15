@@ -30,6 +30,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -38,11 +40,13 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.spacedrep.app.BuildConfig
+import com.spacedrep.app.R
 import com.spacedrep.app.core.theme.LocalSpacedRepAdaptiveInfo
 import com.spacedrep.app.core.theme.LocalSpacedRepTokens
 import com.spacedrep.app.core.theme.rememberHapticTrigger
 import com.spacedrep.app.presentation.components.AdaptiveCenteredColumnBox
 import com.spacedrep.app.presentation.components.QrCodeView
+import com.spacedrep.app.presentation.components.SpacedRepLogoMark
 import com.spacedrep.app.presentation.components.adaptiveScaffoldInsets
 import com.spacedrep.app.presentation.components.adaptiveTopBarInsets
 
@@ -79,7 +83,7 @@ fun AboutSupportScreen(
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             context.startActivity(intent)
         } catch (_: Exception) {
-            Toast.makeText(context, "Could not open browser for $url", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.about_toast_browser_err_fmt, url), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -95,7 +99,7 @@ fun AboutSupportScreen(
         } catch (_: ActivityNotFoundException) {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Developer Email", email))
-            Toast.makeText(context, "Email copied: $email", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.about_toast_email_copied_fmt, email), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -103,7 +107,7 @@ fun AboutSupportScreen(
         haptic()
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("SpacedRep UPI ID", UpiConfig.UPI_ID))
-        Toast.makeText(context, "UPI ID copied: ${UpiConfig.UPI_ID}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.about_toast_upi_copied_fmt, UpiConfig.UPI_ID), Toast.LENGTH_SHORT).show()
     }
 
     fun launchUpiPayment(amount: Int) {
@@ -111,16 +115,16 @@ fun AboutSupportScreen(
         val uri = Uri.parse(UpiConfig.buildUpiUri(amount))
         val upiIntent = Intent(Intent.ACTION_VIEW, uri)
         try {
-            context.startActivity(Intent.createChooser(upiIntent, "Pay with UPI"))
+            context.startActivity(Intent.createChooser(upiIntent, context.getString(R.string.about_pay_with_upi)))
             Toast.makeText(
                 context,
-                "Please check your UPI app for confirmation. Contributions are voluntary and do not affect app features.",
+                context.getString(R.string.about_toast_upi_check_app),
                 Toast.LENGTH_LONG
             ).show()
         } catch (_: Exception) {
             Toast.makeText(
                 context,
-                "No UPI application found on this device. You can copy the UPI ID or scan the QR code.",
+                context.getString(R.string.about_toast_no_upi_app),
                 Toast.LENGTH_LONG
             ).show()
             showQrCode = true
@@ -134,7 +138,7 @@ fun AboutSupportScreen(
                 windowInsets = adaptiveTopBarInsets(),
                 title = {
                     Text(
-                        text = "About & Support",
+                        text = stringResource(R.string.nav_about_support),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -145,7 +149,7 @@ fun AboutSupportScreen(
                     }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.action_back)
                         )
                     }
                 },
@@ -178,38 +182,28 @@ fun AboutSupportScreen(
                             .padding(tokens.cardPadding + 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(MaterialTheme.colorScheme.primary),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.AutoAwesome,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(36.dp)
-                            )
-                        }
+                        SpacedRepLogoMark(
+                            size = 64.dp,
+                            cornerRadius = 16.dp
+                        )
 
                         Spacer(modifier = Modifier.height(14.dp))
 
                         Text(
-                            text = "SpacedRep",
+                            text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
                             textAlign = TextAlign.Center
                         )
 
                         Text(
-                            text = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                            text = stringResource(R.string.version_fmt, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                             style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
 
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = "Developed by Ved",
+                            text = stringResource(R.string.about_developed_by),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             textAlign = TextAlign.Center
                         )
@@ -220,7 +214,7 @@ fun AboutSupportScreen(
                             modifier = Modifier.padding(top = 4.dp)
                         ) {
                             Text(
-                                text = "Made with ",
+                                text = stringResource(R.string.about_made_in_india_prefix),
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontWeight = FontWeight.Medium
@@ -228,12 +222,12 @@ fun AboutSupportScreen(
                             )
                             Icon(
                                 imageVector = Icons.Rounded.Favorite,
-                                contentDescription = "Love",
+                                contentDescription = stringResource(R.string.about_love),
                                 tint = BrandPink,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = " in India",
+                                text = stringResource(R.string.about_made_in_india_suffix),
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontWeight = FontWeight.Medium
@@ -242,7 +236,7 @@ fun AboutSupportScreen(
                         }
 
                         Text(
-                            text = "Dedicated to all lifelong learners.",
+                            text = stringResource(R.string.about_dedicated_lifelong),
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.SemiBold
@@ -257,7 +251,7 @@ fun AboutSupportScreen(
 
                 // 2. Contact and Web Links
                 Text(
-                    text = "Contact & Links",
+                    text = stringResource(R.string.about_contact_links),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                 )
@@ -272,21 +266,21 @@ fun AboutSupportScreen(
                     Column {
                         AboutActionRow(
                             icon = Icons.Rounded.Email,
-                            title = "Developer Email",
+                            title = stringResource(R.string.about_dev_email),
                             subtitle = "vedsmalve@yahoo.com",
                             onClick = ::openEmail
                         )
                         HorizontalDivider(color = tokens.palette.border, modifier = Modifier.padding(horizontal = 16.dp))
                         AboutActionRow(
                             icon = Icons.Rounded.Language,
-                            title = "Official Website",
+                            title = stringResource(R.string.about_website),
                             subtitle = "https://spacedrep.pages.dev/",
                             onClick = { openUrl("https://spacedrep.pages.dev/") }
                         )
                         HorizontalDivider(color = tokens.palette.border, modifier = Modifier.padding(horizontal = 16.dp))
                         AboutActionRow(
                             icon = Icons.Rounded.Code,
-                            title = "Source Code on GitHub",
+                            title = stringResource(R.string.about_github),
                             subtitle = "https://github.com/vedsmalve/spacedrep",
                             onClick = { openUrl("https://github.com/vedsmalve/spacedrep") }
                         )
@@ -297,10 +291,70 @@ fun AboutSupportScreen(
 
                 // 3. Voluntary Creator Support (Support SpacedRep)
                 Text(
-                    text = "Support SpacedRep",
+                    text = stringResource(R.string.about_support_header),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                 )
+
+                if (BuildConfig.ENABLE_EXTERNAL_DONATIONS) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(tokens.cardCornerRadius + 4.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        shadowElevation = tokens.cardElevation
+                    ) {
+                        Column(modifier = Modifier.padding(tokens.cardPadding + 4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFFFDD00).copy(alpha = 0.22f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.LocalCafe,
+                                        contentDescription = null,
+                                        tint = Color(0xFFD97706),
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.about_intl_support_title),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.about_intl_support_desc),
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            OutlinedButton(
+                                onClick = { openUrl("https://buymeacoffee.com/85g9ud6uzm") },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("buy_me_coffee_btn"),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Icon(Icons.Rounded.LocalCafe, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.about_bmc_button),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(tokens.itemSpacing))
+                }
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -328,11 +382,11 @@ fun AboutSupportScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Voluntary Contribution",
+                                    text = stringResource(R.string.about_voluntary_title),
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                                 )
                                 Text(
-                                    text = "SpacedRep is free for everyone. Your voluntary contribution helps support its continued development and maintenance.",
+                                    text = stringResource(R.string.about_voluntary_desc),
                                     style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 )
                             }
@@ -349,7 +403,7 @@ fun AboutSupportScreen(
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text(
-                                    text = "• Every contribution is 100% voluntary.\n• All app features remain free forever.\n• Contributions do not unlock any perks, privileges, or features.\n• No advertisements, subscriptions, or paywalls.",
+                                    text = stringResource(R.string.about_transparency_notes),
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = FontWeight.Medium,
@@ -362,7 +416,7 @@ fun AboutSupportScreen(
                         Spacer(modifier = Modifier.height(16.dp))
 
                         Text(
-                            text = "Choose Contribution Amount (INR)",
+                            text = stringResource(R.string.about_choose_amount),
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                         )
 
@@ -407,14 +461,14 @@ fun AboutSupportScreen(
                                     customAmountError = if (!valid && input.isNotEmpty()) err else null
                                 }
                             },
-                            label = { Text("Other amount (₹)") },
-                            placeholder = { Text("e.g. 250") },
+                            label = { Text(stringResource(R.string.about_other_amount_label)) },
+                            placeholder = { Text("250") },
                             isError = customAmountError != null,
                             supportingText = {
                                 if (customAmountError != null) {
                                     Text(customAmountError!!, color = MaterialTheme.colorScheme.error)
                                 } else {
-                                    Text("Custom voluntary tip (₹1 to ₹10,000)")
+                                    Text(stringResource(R.string.about_custom_hint))
                                 }
                             },
                             prefix = { Text("₹ ", fontWeight = FontWeight.Bold) },
@@ -431,6 +485,7 @@ fun AboutSupportScreen(
                         Spacer(modifier = Modifier.height(14.dp))
 
                         // Primary Pay via UPI Button
+                        val invalidAmountErr = stringResource(R.string.about_invalid_amount)
                         Button(
                             onClick = {
                                 val amountToPay = if (selectedPreset != null) {
@@ -438,7 +493,7 @@ fun AboutSupportScreen(
                                 } else {
                                     val (valid, _) = UpiConfig.validateAmount(customAmountText)
                                     if (!valid) {
-                                        customAmountError = "Please enter a valid amount"
+                                        customAmountError = invalidAmountErr
                                         return@Button
                                     }
                                     customAmountText.toInt()
@@ -454,8 +509,10 @@ fun AboutSupportScreen(
                             Icon(Icons.Rounded.Payment, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Contribute ₹$activeAmount via UPI",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                text = stringResource(R.string.about_contribute_upi_fmt, activeAmount),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
@@ -475,7 +532,7 @@ fun AboutSupportScreen(
                             ) {
                                 Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Copy UPI ID", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.about_copy_upi), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
 
                             OutlinedButton(
@@ -490,7 +547,11 @@ fun AboutSupportScreen(
                             ) {
                                 Icon(Icons.Rounded.QrCode2, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(if (showQrCode) "Hide QR" else "Show QR", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    text = if (showQrCode) stringResource(R.string.about_hide_qr) else stringResource(R.string.about_show_qr),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
 
@@ -506,11 +567,11 @@ fun AboutSupportScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = "Scan with any UPI App",
+                                    text = stringResource(R.string.about_scan_qr_title),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                                 )
                                 Text(
-                                    text = "Amount: ₹$activeAmount · Payee: ${UpiConfig.PAYEE_NAME}",
+                                    text = stringResource(R.string.about_scan_qr_meta_fmt, activeAmount, UpiConfig.PAYEE_NAME),
                                     style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
