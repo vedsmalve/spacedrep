@@ -35,10 +35,8 @@ google-services.json
 *.sqlite3
 *spacedrep*backup*.json
 
-# Website Dependencies & Build Output
-website/node_modules/
-website/dist/
-website/.vite/
+# Standalone Website (hosted/deployed separately via Cloudflare Pages)
+website/
 marketing/screenshot-generator/node_modules/
 marketing/raw-captures/
 npm-debug.log*

@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="website/public/favicon/favicon.svg" alt="SpacedRep Logo" width="96" height="96" />
+  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" alt="SpacedRep Logo" width="96" height="96" />
   <h1>SpacedRep</h1>
   <p><strong>Remember more. Revise smarter. Learn for life.</strong></p>
 
@@ -14,7 +14,7 @@
 
 <br />
 
-SpacedRep is an independent, open-source, offline-first spaced-repetition and study-management Android application powered by the **FSRS-6 (Free Spaced Repetition Scheduler)** model, accompanied by a standalone product introduction and direct APK download website at **[spacedrep.pages.dev](https://spacedrep.pages.dev/)** ([`website/`](website/)).
+SpacedRep is an independent, open-source, offline-first spaced-repetition and study-management Android application powered by the **FSRS-6 (Free Spaced Repetition Scheduler)** model, with direct APK downloads available at **[spacedrep.pages.dev](https://spacedrep.pages.dev/)**.
 
 Learners often juggle scattered notes and revisit topics inconsistently—either cramming too early or forgetting critical concepts before an exam. SpacedRep organizes topics into projects, schedules each revision around memory stability and recall difficulty, visualizes genuine historical review consistency, supports direct verified APK updates, and stays completely free without ads, paywalls, or developer cloud tracking.
 
@@ -92,9 +92,6 @@ Additional verified captures across landscape orientations, camera cutout insets
 - **Persistence & Scheduling:** Room `2.6.1` (schema v4 + automated migrations `1->2->3->4`), Jetpack DataStore Preferences `1.1.1`, WorkManager `2.10.0`, pure Kotlin FSRS-6 DSR engine
 - **Testing:** JUnit 4 (`4.13.2`), Kotlinx Coroutines Test (`1.9.0`), `org.json:json` (`20240303`), Room Testing (`2.6.1`), AndroidX Test JUnit (`1.2.1`), Espresso (`3.6.1`), Window Testing (`1.3.0`)
 
-### Product Website (`website/`)
-- **Stack:** React `18.3.1`, TypeScript `5.7.2`, Vite `6`, Tailwind CSS `4`, Lucide React `0.468+`
-
 ---
 
 ## Project Structure
@@ -106,24 +103,22 @@ SpacedRep/
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── AndroidManifest.xml
-│   │   │   ├── res/                   # Vector icons, 4 bundled notification WAV tones, XML rules
+│   │   │   ├── res/                   # Vector icons, 32 language strings.xml, WAV tones, XML rules
 │   │   │   └── java/com/spacedrep/app/
 │   │   │       ├── core/algorithm/    # FsrsEngine, FsrsModels, FsrsWeights (21 params)
 │   │   │       ├── core/theme/        # Theme, ThemeTokens (8 presets), AdaptiveSpec
 │   │   │       ├── data/              # Room AppDatabase, entities, DAOs, repositories, DataStore
 │   │   │       ├── domain/            # Domain models, AnalyticsCalculator, repository interfaces
 │   │   │       ├── presentation/      # TasksViewModel, screens/, components/, preview/
-│   │   │       └── service/           # Notification channels, WorkManager worker, BootReceiver
-│   │   ├── test/                      # 7 JVM unit test suites (41 tests)
-│   │   └── androidTest/               # Migration, UI & multi-size/foldable instrumentation tests (8 tests)
+│   │   │       └── service/           # Notification channels, WorkManager worker, widget, BootReceiver
+│   │   ├── test/                      # JVM unit test suites (85 tests)
+│   │   └── androidTest/               # Migration, UI & multi-size/foldable instrumentation tests
 │   ├── build.gradle.kts
 │   └── proguard-rules.pro             # R8 rules & production log stripping
 ├── docs/legal/                        # Final static HTML legal hub, privacy policy & terms
 ├── gradle/wrapper/                    # Gradle 8.12 wrapper
+├── marketing/play-store-screenshots/  # Verified phone, tablet, and foldable marketing captures
 ├── screenshots/responsive/            # Verified application captures across screen classes
-├── website/                           # Standalone React + TypeScript + Vite introduction website
-│   ├── public/                        # Favicons, OG image, 404.html, optimized WebP screenshots
-│   └── src/                           # Modular components, sections, interactive FSRS-6 demo & data
 ├── .gitignore
 ├── keystore.properties.example        # Safe upload keystore configuration template
 ├── local.properties.example           # Safe Android SDK path template
@@ -163,22 +158,6 @@ adb install -r app\build\outputs\apk\debug\SpacedRep-debug.apk
 ```
 
 - **Optional Release Signing Setup:** Never commit signing credentials or `.jks` keystores. Copy [`keystore.properties.example`](keystore.properties.example) to an untracked `keystore.properties` in the project root with your upload key details before running `.\gradlew.bat bundleRelease`.
-
-### 3. Product Website (`website/`)
-Requires Node.js `v20+` and npm `v10+`:
-
-```powershell
-cd website
-npm install
-
-# Run local development server (HMR at http://localhost:5173)
-npm run dev
-
-# Run strict TypeScript check and build static bundle into website/dist/
-npm run build
-```
-
-See [`website/README.md`](website/README.md) for deployment steps when you are ready to publish the static bundle.
 
 ---
 
@@ -234,7 +213,7 @@ SpacedRep is **100% free** and contains no advertisements, subscriptions, paywal
 
 ## Contribution & Licence
 
-- **Contributions:** Community contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md) before opening an issue or pull request. Verify `.\gradlew.bat testDebugUnitTest` (and `cd website && npm run build` for site changes).
+- **Contributions:** Community contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md) before opening an issue or pull request. Verify `.\gradlew.bat testDebugUnitTest` passes cleanly.
 - **Licence:** SpacedRep is licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) for full terms, including copyright and patent grants.
 
 ---

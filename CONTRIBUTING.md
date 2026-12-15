@@ -14,7 +14,6 @@ Thank you for your interest in contributing to **SpacedRep**! SpacedRep is a 100
 ### Prerequisites
 - **JDK:** Java 17 or Java 21
 - **Android SDK:** Compile SDK 35, Min SDK 26 (`local.properties` with `sdk.dir=...` — use `local.properties.example` as a template)
-- **Node.js:** v20+ (only needed if modifying `website/`)
 
 ### Building & Testing Android App
 ```bash
@@ -28,17 +27,10 @@ Thank you for your interest in contributing to **SpacedRep**! SpacedRep is a 100
 ./gradlew assembleDebug
 ```
 
-### Building & Testing Website (`website/`)
-```bash
-cd website
-npm ci
-npm run build
-```
-
 ## Pull Request Process
 
 1. Fork the repository and create a feature branch from `main`.
 2. Keep changes focused and modular; include unit tests for business logic, FSRS, or update-system changes.
-3. Verify `./gradlew testDebugUnitTest` and (if touching `website/`) `npm run build` pass cleanly.
+3. Verify `./gradlew testDebugUnitTest` passes cleanly.
 4. Never commit `local.properties`, `keystore.properties`, `*.jks`, `*.keystore`, `*.p12`, or personal `.db` backups.
 5. Open a Pull Request using the PR template and clearly describe what changed and how it was tested.
